@@ -1,0 +1,193 @@
+.cortar-haste {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.cortar-haste__heading {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cortar-haste__eyebrow {
+  color: var(--accent-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cortar-haste__heading h2 {
+  margin-top: var(--space-1);
+  color: var(--text-primary);
+  font-size: var(--text-2xl);
+}
+
+.cortar-haste__heading p {
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.cortar-haste__form {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.cortar-haste__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.cortar-haste__field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.cortar-haste__field input,
+.cortar-haste__field select,
+.cortar-haste__field textarea {
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 400;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.cortar-haste__field input:focus,
+.cortar-haste__field select:focus,
+.cortar-haste__field textarea:focus {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.cortar-haste__field textarea {
+  resize: vertical;
+}
+
+.cortar-haste__visual {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.cortar-haste__visual legend {
+  padding: 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.cortar-haste__visual label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.cortar-haste__visual input {
+  accent-color: var(--accent-primary);
+}
+
+.cortar-haste__result {
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-primary);
+  background-color: var(--bg-surface-muted);
+  border-left: 4px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.cortar-haste__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cortar-haste__button {
+  min-width: 120px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.cortar-haste__button:hover {
+  transform: translateY(-1px);
+}
+
+.cortar-haste__button--approve {
+  color: #fff;
+  background-color: var(--color-approved-700);
+}
+
+.cortar-haste__button--approve:hover {
+  background-color: var(--color-approved-600);
+}
+
+.cortar-haste__button--reject {
+  color: #fff;
+  background-color: var(--color-rejected-700);
+}
+
+.cortar-haste__button--reject:hover {
+  background-color: var(--color-rejected-600);
+}
+
+.cortar-haste__button--back {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+
+.cortar-haste__button--back:hover {
+  background-color: var(--bg-surface-muted);
+}
+
+.cortar-haste__button:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .cortar-haste {
+    padding: var(--space-4);
+  }
+
+  .cortar-haste__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .cortar-haste__actions {
+    flex-direction: column;
+  }
+
+  .cortar-haste__button {
+    width: 100%;
+  }
+}

@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { Settings as SettingsIcon } from "lucide-react";
 import "./App.css";
+import CortarHaste from "./components/CortarHaste";
+import Settings from "./components/Settings";
+import Usuarios from "./components/Usuarios";
 import {
   IconArrowRight,
   IconCortarHaste,
@@ -73,8 +77,19 @@ const PROCESSOS_INDUSTRIAIS = [
 
 function App() {
   const [processoSelecionado, setProcessoSelecionado] = useState(null);
+  const [mostrarCortarHaste, setMostrarCortarHaste] = useState(false);
+  const [mostrarSettings, setMostrarSettings] = useState(false);
+  const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
 
   const handleAcessarProcesso = (processo) => {
+    if (processo.id === "cortar-haste-14h") {
+      setMostrarSettings(false);
+      setMostrarCortarHaste(true);
+      setProcessoSelecionado(null);
+      return;
+    }
+
+    setMostrarCortarHaste(false);
     setProcessoSelecionado(processo);
   };
 
@@ -95,14 +110,40 @@ function App() {
               </h1>
             </div>
           </div>
-          <div className="app-header__badge" aria-label="Status do sistema">
-            <span className="app-header__badge-dot" />
-            <span>Chão de Fábrica</span>
-          </div>
+          <button
+            type="button"
+            className="app-header__settings"
+            aria-label="Abrir configurações"
+            title="Configurações"
+            onClick={() => {
+              setMostrarSettings(true);
+              setMostrarCortarHaste(false);
+              setMostrarUsuarios(false);
+              setProcessoSelecionado(null);
+            }}
+          >
+            <SettingsIcon className="app-header__settings-icon" />
+          </button>
         </div>
       </header>
 
       <main className="app-main">
+        {mostrarUsuarios ? (
+          <Usuarios onSair={() => setMostrarUsuarios(false)} />
+        ) : mostrarSettings ? (
+          <Settings
+            onLoginSuccess={() => {
+              setMostrarSettings(false);
+              setMostrarUsuarios(true);
+            }}
+            onVoltar={() => {
+              setMostrarSettings(false);
+              setMostrarCortarHaste(false);
+            }}
+          />
+        ) : mostrarCortarHaste ? (
+          <CortarHaste onVoltar={() => setMostrarCortarHaste(false)} />
+        ) : (
         <section
           className="processes-section"
           aria-labelledby="processes-heading"
@@ -185,6 +226,7 @@ function App() {
             })}
           </div>
         </section>
+        )}
       </main>
 
       <footer className="app-footer">

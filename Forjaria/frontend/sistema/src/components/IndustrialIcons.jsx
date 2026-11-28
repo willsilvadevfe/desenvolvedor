@@ -30,7 +30,6 @@ export function IconQualityShield({ className = '' }) {
     </svg>
   );
 }
-
 /** Cortar haste - 14H: Haste cilíndrica de aço sendo seccionada por lâmina de corte */
 export function IconCortarHaste({ className = '' }) {
   return (

@@ -1,0 +1,127 @@
+.settings {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.settings__heading {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings__eyebrow {
+  color: var(--accent-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings__heading h2 {
+  margin-top: var(--space-1);
+  color: var(--text-primary);
+  font-size: var(--text-2xl);
+}
+
+.settings__heading p {
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.settings__form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings__field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.settings__field input {
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 400;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.settings__field input:focus {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.settings__message {
+  padding: var(--space-3);
+  color: var(--text-secondary);
+  background-color: var(--bg-surface-muted);
+  border-left: 4px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.settings__enter,
+.settings__back {
+  min-width: 120px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.settings__enter {
+  color: #fff;
+  background-color: var(--accent-primary);
+  border: 1px solid var(--accent-primary);
+}
+
+.settings__enter:hover {
+  background-color: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.settings__back {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+}
+
+.settings__back:hover {
+  background-color: var(--bg-surface-muted);
+}
+
+.settings__enter:focus-visible,
+.settings__back:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .settings {
+    padding: var(--space-4);
+  }
+}
