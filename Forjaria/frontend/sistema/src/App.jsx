@@ -8,8 +8,11 @@ import "./App.css";
 import CortarComprimento from "./components/CortarComprimento";
 import CortarHaste from "./components/CortarHaste";
 import Dashboard from "./components/Dashboard";
+import EndireitamentoPrutton from "./components/EndireitamentoPrutton";
+import EndireitamentoRD6 from "./components/EndireitamentoRD6";
 import Registro from "./components/Registro";
 import Settings from "./components/Settings";
+import SoldaPorFriccao from "./components/SoldaPorFriccao";
 import Usuarios from "./components/Usuarios";
 import {
   IconArrowRight,
@@ -28,7 +31,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "cortar-haste-14h",
     nome: "Cortar haste - 14H",
     codigo: "FIP 008",
-    categoria: "Corte de Haste",
+    categoria: "Operação Cortar Haste",
     rota: "/cortar-haste-14h",
     Icone: IconCortarHaste,
   },
@@ -36,7 +39,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "cortar-tarugo-federal",
     nome: "Cortar Tarugo - Federal",
     codigo: "Cortar Tarugo",
-    categoria: "Corte de Tarugo",
+    categoria: "Operação Corte de Tarugo",
     rota: "/cortar-tarugo-federal",
     Icone: IconCortarTarugo,
   },
@@ -44,7 +47,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "prensa",
     nome: "Prensa",
     codigo: "FIP 004",
-    categoria: "Forjamento a Quente",
+    categoria: "Operação Forjar a Quente",
     rota: "/prensa",
     Icone: IconPrensa,
   },
@@ -52,7 +55,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "corte-comprimento-2rc",
     nome: "Corte de comprimento 2RC",
     codigo: "FIP 104",
-    categoria: "Corte Dimensional",
+    categoria: "Operação Corte de Comprimento",
     rota: "/corte-comprimento-2rc",
     Icone: IconCorteComprimento,
   },
@@ -60,7 +63,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "solda-friccao-35f",
     nome: "Solda por fricção 35F",
     codigo: "FIP 043",
-    categoria: "União Térmica",
+    categoria: "Operação Soldar por Fricção",
     rota: "/solda-friccao-35f",
     Icone: IconSoldaFriccao,
   },
@@ -68,7 +71,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "endireitamento-prutton",
     nome: "Endireitamento Prutton",
     codigo: "FIP 006",
-    categoria: "Endireitamento",
+    categoria: "Operação Endireitar Válvula",
     rota: "/endireitamento-prutton",
     Icone: IconEndireitamentoPrutton,
   },
@@ -76,7 +79,7 @@ const PROCESSOS_INDUSTRIAIS = [
     id: "endireitamento-rd6",
     nome: "Endireitamento RD6",
     codigo: "FIP 007",
-    categoria: "Endireitamento",
+    categoria: "Operação Endireitar Válvula",
     rota: "/endireitamento-rd6",
     Icone: IconEndireitamentoRD6,
   },
@@ -87,6 +90,11 @@ function App() {
   const [mostrarCortarHaste, setMostrarCortarHaste] = useState(false);
   const [mostrarCortarComprimento, setMostrarCortarComprimento] =
     useState(false);
+  const [mostrarSoldaPorFriccao, setMostrarSoldaPorFriccao] = useState(false);
+  const [mostrarEndireitamentoPrutton, setMostrarEndireitamentoPrutton] =
+    useState(false);
+  const [mostrarEndireitamentoRD6, setMostrarEndireitamentoRD6] =
+    useState(false);
   const [mostrarSettings, setMostrarSettings] = useState(false);
   const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
   const [mostrarDashboard, setMostrarDashboard] = useState(false);
@@ -96,6 +104,9 @@ function App() {
   const navegarPara = (view) => {
     setMostrarCortarHaste(view === "cortarHaste");
     setMostrarCortarComprimento(view === "cortarComprimento");
+    setMostrarSoldaPorFriccao(view === "soldaPorFriccao");
+    setMostrarEndireitamentoPrutton(view === "endireitamentoPrutton");
+    setMostrarEndireitamentoRD6(view === "endireitamentoRD6");
     setMostrarSettings(view === "settings");
     setMostrarUsuarios(view === "usuarios");
     setMostrarDashboard(view === "dashboard");
@@ -110,6 +121,18 @@ function App() {
     }
     if (processo.id === "corte-comprimento-2rc") {
       navegarPara("cortarComprimento");
+      return;
+    }
+    if (processo.id === "solda-friccao-35f") {
+      navegarPara("soldaPorFriccao");
+      return;
+    }
+    if (processo.id === "endireitamento-prutton") {
+      navegarPara("endireitamentoPrutton");
+      return;
+    }
+    if (processo.id === "endireitamento-rd6") {
+      navegarPara("endireitamentoRD6");
       return;
     }
     setMostrarCortarHaste(false);
@@ -192,6 +215,12 @@ function App() {
           <CortarHaste onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarComprimento ? (
           <CortarComprimento onVoltar={() => navegarPara(null)} />
+        ) : mostrarSoldaPorFriccao ? (
+          <SoldaPorFriccao onVoltar={() => navegarPara(null)} />
+        ) : mostrarEndireitamentoPrutton ? (
+          <EndireitamentoPrutton onVoltar={() => navegarPara(null)} />
+        ) : mostrarEndireitamentoRD6 ? (
+          <EndireitamentoRD6 onVoltar={() => navegarPara(null)} />
         ) : (
           <section
             className="processes-section"
