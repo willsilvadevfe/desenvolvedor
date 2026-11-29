@@ -1,32 +1,35 @@
+/* ==========================================================================
+   App Shell
+   ========================================================================== */
 .app-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-app);
-  background-image:
-    radial-gradient(circle at 100% 0%, rgba(234, 88, 12, 0.06), transparent 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, transparent 180px);
+  background-image: radial-gradient(ellipse at 80% 0%, rgba(234, 88, 12, 0.06) 0%, transparent 55%);
 }
 
 /* ==========================================================================
    Cabeçalho Industrial
    ========================================================================== */
 .app-header {
-  background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+  background: linear-gradient(130deg, var(--color-steel-950) 0%, var(--color-steel-900) 60%, var(--color-steel-800) 100%);
   color: var(--text-inverse);
-  border-bottom: 4px solid var(--accent-primary);
-  box-shadow: var(--shadow-md);
+  border-bottom: 3px solid var(--accent-primary);
+  box-shadow: 0 4px 24px rgba(11, 17, 24, 0.35);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 .app-header__container {
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  flex-wrap: wrap;
 }
 
 .app-header__brand {
@@ -36,80 +39,74 @@
 }
 
 .app-header__emblem {
-  width: 52px;
-  height: 52px;
+  position: relative;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-md);
-  background-color: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(234,88,12,0.18) 0%, rgba(255,255,255,0.05) 100%);
+  border: 1px solid rgba(234, 88, 12, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
 }
 
 .app-header__emblem-icon {
-  width: 32px;
-  height: 32px;
-  color: var(--text-inverse);
+  width: 30px;
+  height: 30px;
+  color: #ffffff;
 }
 
 .app-header__titles {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .app-header__eyebrow {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-forge-400);
 }
 
 .app-header__title {
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-  font-weight: 700;
+  font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: var(--text-inverse);
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .app-header__settings {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: var(--text-inverse-muted);
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
+  color: var(--color-steel-300);
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .app-header__settings:hover {
-  color: var(--text-inverse);
-  background-color: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.app-header__settings:focus-visible {
-  outline: 3px solid var(--color-forge-400);
-  outline-offset: 3px;
+  background: rgba(234, 88, 12, 0.18);
+  border-color: rgba(234, 88, 12, 0.5);
+  color: var(--color-forge-400);
 }
 
 .app-header__settings-icon {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 /* ==========================================================================
-   Conteúdo Principal
+   Main
    ========================================================================== */
 .app-main {
   flex: 1;
@@ -119,41 +116,62 @@
   padding: var(--space-8) var(--space-6) var(--space-12);
 }
 
+/* ==========================================================================
+   Seção de Processos — cabeçalho
+   ========================================================================== */
 .processes-section__header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: var(--space-6);
-  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+}
+
+/* Linha laranja decorativa abaixo do título */
+.processes-section__header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 64px;
+  height: 2px;
+  background: var(--accent-primary);
+  border-radius: var(--radius-full);
 }
 
 .processes-section__title {
-  font-size: var(--text-xl);
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 .processes-section__subtitle {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  line-height: 1.6;
 }
 
 .processes-section__count {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  font-weight: 700;
+  color: var(--accent-primary);
+  background-color: var(--accent-primary-soft);
+  border: 1px solid rgba(234, 88, 12, 0.2);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
+  white-space: nowrap;
 }
 
-/* Banner de feedback temporário ao clicar em um setor */
+/* ==========================================================================
+   Banner de feedback
+   ========================================================================== */
 .selection-banner {
   display: flex;
   align-items: center;
@@ -162,7 +180,7 @@
   margin-bottom: var(--space-6);
   padding: var(--space-3) var(--space-4);
   background-color: var(--accent-primary-soft);
-  border: 1px solid var(--color-forge-400);
+  border: 1px solid rgba(234, 88, 12, 0.3);
   border-left: 4px solid var(--accent-primary);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
@@ -177,144 +195,204 @@
   cursor: pointer;
   color: var(--text-secondary);
   padding: 0 var(--space-1);
+  transition: color var(--transition-fast);
 }
 
 .selection-banner__close:hover {
-  color: var(--text-primary);
+  color: var(--accent-primary);
 }
 
 /* ==========================================================================
-   Grade de Botões Industriais
+   Grade de Cards Industriais
    ========================================================================== */
 .processes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--space-5);
 }
 
+/* ==========================================================================
+   Card / Botão de Processo
+   ========================================================================== */
 .process-button {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-5);
+  gap: 0;
   width: 100%;
-  padding: var(--space-5);
   text-align: left;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--color-steel-700);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
+  overflow: hidden;
   transition:
-    transform var(--transition-fast),
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow var(--transition-base),
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    border-color var(--transition-fast);
+}
+
+/* Fita de cor no topo do card */
+.process-button::before {
+  content: '';
+  display: block;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-steel-400) 0%, var(--color-steel-300) 100%);
+  transition: background var(--transition-base);
+  flex-shrink: 0;
 }
 
 .process-button:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--border-strong);
-  border-top-color: var(--accent-primary);
-  background-color: var(--bg-surface);
+  transform: translateY(-5px);
+  box-shadow: 0 16px 40px rgba(11, 17, 24, 0.14), 0 4px 10px rgba(11, 17, 24, 0.07);
+  border-color: rgba(234, 88, 12, 0.3);
+}
+
+.process-button:hover::before {
+  background: linear-gradient(90deg, var(--accent-primary) 0%, var(--color-forge-400) 100%);
 }
 
 .process-button:active {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
 .process-button:focus-visible {
   outline: 3px solid var(--border-focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .process-button--selected {
-  border-color: var(--accent-primary);
-  border-top-color: var(--accent-primary);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(234, 88, 12, 0.4);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1), var(--shadow-md);
 }
 
+.process-button--selected::before {
+  background: linear-gradient(90deg, var(--accent-primary) 0%, var(--color-forge-400) 100%);
+}
+
+/* ── Área superior do card ── */
 .process-button__top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
 }
 
 .process-button__icon-box {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: var(--radius-md);
-  background-color: var(--color-steel-50);
+  background: linear-gradient(135deg, var(--color-steel-100) 0%, var(--color-steel-50) 100%);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-steel-800);
+  color: var(--color-steel-700);
+  flex-shrink: 0;
   transition:
-    background-color var(--transition-fast),
+    background var(--transition-base),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.process-button:hover .process-button__icon-box,
-.process-button--selected .process-button__icon-box {
-  background-color: var(--accent-primary-soft);
-  border-color: var(--color-forge-100);
+.process-button:hover .process-button__icon-box {
+  background: linear-gradient(135deg, var(--color-forge-50) 0%, #fff7ed 100%);
+  border-color: rgba(234, 88, 12, 0.25);
   color: var(--color-steel-900);
+  transform: scale(1.07) rotate(-2deg);
 }
 
 .process-button__icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
 }
 
 .process-button__code {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  background-color: var(--color-steel-100);
-  padding: var(--space-1) var(--space-2);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-steel-500);
+  background: var(--color-steel-100);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
+.process-button:hover .process-button__code {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  border-color: rgba(234, 88, 12, 0.2);
+}
+
+/* ── Corpo do card ── */
 .process-button__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  padding: 0 var(--space-5) var(--space-5);
 }
 
 .process-button__category {
-  font-size: var(--text-xs);
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   color: var(--text-muted);
 }
 
 .process-button__name {
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   line-height: 1.3;
+  letter-spacing: -0.005em;
 }
 
+/* ── Rodapé do card com hover "loading bar" ── */
 .process-button__footer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: var(--space-3);
+  padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-steel-700);
+  font-weight: 700;
+  color: var(--color-steel-600);
+  overflow: hidden;
   transition: color var(--transition-fast);
+}
+
+/* Pseudo-elemento: a barra laranja que cresce da esquerda no hover */
+.process-button__footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  left: 0;
+  width: 0%;
+  background: linear-gradient(90deg, var(--color-forge-500) 0%, var(--color-forge-400) 100%);
+  opacity: 0.12;
+  transition: width 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0;
+}
+
+/* Linha laranja sólida na base do rodapé */
+.process-button__footer::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--color-forge-400));
+  transition: width 350ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .process-button:hover .process-button__footer,
@@ -322,18 +400,37 @@
   color: var(--accent-primary);
 }
 
+.process-button:hover .process-button__footer::before,
+.process-button--selected .process-button__footer::before {
+  width: 100%;
+}
+
+.process-button:hover .process-button__footer::after,
+.process-button--selected .process-button__footer::after {
+  width: 100%;
+}
+
+.process-button__action {
+  position: relative;
+  z-index: 1;
+  font-weight: 500;
+}
+
 .process-button__arrow {
+  position: relative;
+  z-index: 1;
   width: 18px;
   height: 18px;
   transition: transform var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .process-button:hover .process-button__arrow {
-  transform: translateX(4px);
+  transform: translateX(5px);
 }
 
 /* ==========================================================================
-   Rodapé
+   Rodapé da página
    ========================================================================== */
 .app-footer {
   border-top: 1px solid var(--border-subtle);
@@ -353,6 +450,9 @@
   flex-wrap: wrap;
 }
 
+/* ==========================================================================
+   Responsividade
+   ========================================================================== */
 @media (max-width: 640px) {
   .app-header__container,
   .app-main,
@@ -363,5 +463,10 @@
 
   .processes-grid {
     grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .processes-section__title {
+    font-size: var(--text-xl);
   }
 }
