@@ -1,7 +1,14 @@
 import { useState } from "react";
-import { Settings as SettingsIcon } from "lucide-react";
+import {
+  Settings as SettingsIcon,
+  LayoutDashboard,
+  ClipboardList,
+} from "lucide-react";
 import "./App.css";
+import CortarComprimento from "./components/CortarComprimento";
 import CortarHaste from "./components/CortarHaste";
+import Dashboard from "./components/Dashboard";
+import Registro from "./components/Registro";
 import Settings from "./components/Settings";
 import Usuarios from "./components/Usuarios";
 import {
@@ -20,7 +27,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "cortar-haste-14h",
     nome: "Cortar haste - 14H",
-    codigo: "Cortar Haste",
+    codigo: "FIP 008",
     categoria: "Corte de Haste",
     rota: "/cortar-haste-14h",
     Icone: IconCortarHaste,
@@ -36,7 +43,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "prensa",
     nome: "Prensa",
-    codigo: "Forjar",
+    codigo: "FIP 004",
     categoria: "Forjamento a Quente",
     rota: "/prensa",
     Icone: IconPrensa,
@@ -44,7 +51,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "corte-comprimento-2rc",
     nome: "Corte de comprimento 2RC",
-    codigo: "OP-2RC",
+    codigo: "FIP 104",
     categoria: "Corte Dimensional",
     rota: "/corte-comprimento-2rc",
     Icone: IconCorteComprimento,
@@ -52,7 +59,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "solda-friccao-35f",
     nome: "Solda por fricção 35F",
-    codigo: "OP-35F",
+    codigo: "FIP 043",
     categoria: "União Térmica",
     rota: "/solda-friccao-35f",
     Icone: IconSoldaFriccao,
@@ -60,7 +67,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "endireitamento-prutton",
     nome: "Endireitamento Prutton",
-    codigo: "OP-PRT",
+    codigo: "FIP 006",
     categoria: "Endireitamento",
     rota: "/endireitamento-prutton",
     Icone: IconEndireitamentoPrutton,
@@ -68,7 +75,7 @@ const PROCESSOS_INDUSTRIAIS = [
   {
     id: "endireitamento-rd6",
     nome: "Endireitamento RD6",
-    codigo: "OP-RD6",
+    codigo: "FIP 007",
     categoria: "Endireitamento",
     rota: "/endireitamento-rd6",
     Icone: IconEndireitamentoRD6,
@@ -78,18 +85,36 @@ const PROCESSOS_INDUSTRIAIS = [
 function App() {
   const [processoSelecionado, setProcessoSelecionado] = useState(null);
   const [mostrarCortarHaste, setMostrarCortarHaste] = useState(false);
+  const [mostrarCortarComprimento, setMostrarCortarComprimento] =
+    useState(false);
   const [mostrarSettings, setMostrarSettings] = useState(false);
   const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
+  const [mostrarDashboard, setMostrarDashboard] = useState(false);
+  const [mostrarRegistro, setMostrarRegistro] = useState(false);
+
+  // Fecha todas as views e abre apenas a selecionada
+  const navegarPara = (view) => {
+    setMostrarCortarHaste(view === "cortarHaste");
+    setMostrarCortarComprimento(view === "cortarComprimento");
+    setMostrarSettings(view === "settings");
+    setMostrarUsuarios(view === "usuarios");
+    setMostrarDashboard(view === "dashboard");
+    setMostrarRegistro(view === "registro");
+    setProcessoSelecionado(null);
+  };
 
   const handleAcessarProcesso = (processo) => {
     if (processo.id === "cortar-haste-14h") {
-      setMostrarSettings(false);
-      setMostrarCortarHaste(true);
-      setProcessoSelecionado(null);
+      navegarPara("cortarHaste");
       return;
     }
-
+    if (processo.id === "corte-comprimento-2rc") {
+      navegarPara("cortarComprimento");
+      return;
+    }
     setMostrarCortarHaste(false);
+    setMostrarDashboard(false);
+    setMostrarRegistro(false);
     setProcessoSelecionado(processo);
   };
 
@@ -110,122 +135,150 @@ function App() {
               </h1>
             </div>
           </div>
-          <button
-            type="button"
-            className="app-header__settings"
-            aria-label="Abrir configurações"
-            title="Configurações"
-            onClick={() => {
-              setMostrarSettings(true);
-              setMostrarCortarHaste(false);
-              setMostrarUsuarios(false);
-              setProcessoSelecionado(null);
-            }}
-          >
-            <SettingsIcon className="app-header__settings-icon" />
-          </button>
+          {/* Grupo de ações no cabeçalho */}
+          <div className="app-header__actions">
+            {/* Dashboard */}
+            <button
+              type="button"
+              className={`app-header__action-btn ${mostrarDashboard ? "app-header__action-btn--active" : ""}`}
+              aria-label="Dashboard"
+              title="Dashboard"
+              onClick={() => navegarPara("dashboard")}
+            >
+              <LayoutDashboard className="app-header__action-icon" />
+            </button>
+
+            {/* Registros */}
+            <button
+              type="button"
+              className={`app-header__action-btn ${mostrarRegistro ? "app-header__action-btn--active" : ""}`}
+              aria-label="Registros de aprovação"
+              title="Registros"
+              onClick={() => navegarPara("registro")}
+            >
+              <ClipboardList className="app-header__action-icon" />
+            </button>
+
+            {/* Configurações */}
+            <button
+              type="button"
+              className={`app-header__action-btn ${mostrarSettings || mostrarUsuarios ? "app-header__action-btn--active" : ""}`}
+              aria-label="Abrir configurações"
+              title="Configurações"
+              onClick={() => navegarPara("settings")}
+            >
+              <SettingsIcon className="app-header__action-icon" />
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="app-main">
         {mostrarUsuarios ? (
-          <Usuarios onSair={() => setMostrarUsuarios(false)} />
+          <Usuarios onSair={() => navegarPara(null)} />
         ) : mostrarSettings ? (
           <Settings
             onLoginSuccess={() => {
               setMostrarSettings(false);
               setMostrarUsuarios(true);
             }}
-            onVoltar={() => {
-              setMostrarSettings(false);
-              setMostrarCortarHaste(false);
-            }}
+            onVoltar={() => navegarPara(null)}
           />
+        ) : mostrarDashboard ? (
+          <Dashboard onVoltar={() => navegarPara(null)} />
+        ) : mostrarRegistro ? (
+          <Registro onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarHaste ? (
-          <CortarHaste onVoltar={() => setMostrarCortarHaste(false)} />
+          <CortarHaste onVoltar={() => navegarPara(null)} />
+        ) : mostrarCortarComprimento ? (
+          <CortarComprimento onVoltar={() => navegarPara(null)} />
         ) : (
-        <section
-          className="processes-section"
-          aria-labelledby="processes-heading"
-        >
-          <div className="processes-section__header">
-            <div>
-              <h2 id="processes-heading" className="processes-section__title">
-                Setores e Processos Produtivos
-              </h2>
-              <p className="processes-section__subtitle">
-                Selecione a operação industrial para iniciar a inspeção e
-                aprovação das peças.
-              </p>
-            </div>
-            <span className="processes-section__count">
-              {PROCESSOS_INDUSTRIAIS.length} operações disponíveis
-            </span>
-          </div>
-
-          {processoSelecionado && (
-            <div className="selection-banner" role="status" aria-live="polite">
+          <section
+            className="processes-section"
+            aria-labelledby="processes-heading"
+          >
+            <div className="processes-section__header">
               <div>
-                <strong>{processoSelecionado.nome}</strong>
-                <span>
-                  {" "}
-                  — Página do setor ({processoSelecionado.rota}) será vinculada
-                  nas próximas etapas.
-                </span>
+                <h2 id="processes-heading" className="processes-section__title">
+                  Setores e Processos Produtivos
+                </h2>
+                <p className="processes-section__subtitle">
+                  Selecione a operação industrial para iniciar a inspeção e
+                  aprovação das peças.
+                </p>
               </div>
-              <button
-                type="button"
-                className="selection-banner__close"
-                onClick={() => setProcessoSelecionado(null)}
-                aria-label="Fechar aviso"
-              >
-                ×
-              </button>
+              <span className="processes-section__count">
+                {PROCESSOS_INDUSTRIAIS.length} operações disponíveis
+              </span>
             </div>
-          )}
 
-          <div className="processes-grid">
-            {PROCESSOS_INDUSTRIAIS.map((processo) => {
-              const IconeProcesso = processo.Icone;
-              const isSelected = processoSelecionado?.id === processo.id;
-
-              return (
+            {processoSelecionado && (
+              <div
+                className="selection-banner"
+                role="status"
+                aria-live="polite"
+              >
+                <div>
+                  <strong>{processoSelecionado.nome}</strong>
+                  <span>
+                    {" "}
+                    — Página do setor ({processoSelecionado.rota}) será
+                    vinculada nas próximas etapas.
+                  </span>
+                </div>
                 <button
-                  key={processo.id}
                   type="button"
-                  data-route={processo.rota}
-                  className={`process-button ${isSelected ? "process-button--selected" : ""}`}
-                  onClick={() => handleAcessarProcesso(processo)}
+                  className="selection-banner__close"
+                  onClick={() => setProcessoSelecionado(null)}
+                  aria-label="Fechar aviso"
                 >
-                  <div className="process-button__top">
-                    <span className="process-button__icon-box">
-                      <IconeProcesso className="process-button__icon" />
-                    </span>
-                    <span className="process-button__code">
-                      {processo.codigo}
-                    </span>
-                  </div>
-
-                  <div className="process-button__body">
-                    <span className="process-button__category">
-                      {processo.categoria}
-                    </span>
-                    <span className="process-button__name">
-                      {processo.nome}
-                    </span>
-                  </div>
-
-                  <div className="process-button__footer">
-                    <span className="process-button__action">
-                      Acessar inspeção
-                    </span>
-                    <IconArrowRight className="process-button__arrow" />
-                  </div>
+                  ×
                 </button>
-              );
-            })}
-          </div>
-        </section>
+              </div>
+            )}
+
+            <div className="processes-grid">
+              {PROCESSOS_INDUSTRIAIS.map((processo) => {
+                const IconeProcesso = processo.Icone;
+                const isSelected = processoSelecionado?.id === processo.id;
+
+                return (
+                  <button
+                    key={processo.id}
+                    type="button"
+                    data-route={processo.rota}
+                    className={`process-button ${isSelected ? "process-button--selected" : ""}`}
+                    onClick={() => handleAcessarProcesso(processo)}
+                  >
+                    <div className="process-button__top">
+                      <span className="process-button__icon-box">
+                        <IconeProcesso className="process-button__icon" />
+                      </span>
+                      <span className="process-button__code">
+                        {processo.codigo}
+                      </span>
+                    </div>
+
+                    <div className="process-button__body">
+                      <span className="process-button__category">
+                        {processo.categoria}
+                      </span>
+                      <span className="process-button__name">
+                        {processo.nome}
+                      </span>
+                    </div>
+
+                    <div className="process-button__footer">
+                      <span className="process-button__action">
+                        Acessar inspeção
+                      </span>
+                      <IconArrowRight className="process-button__arrow" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
       </main>
 

@@ -8,18 +8,37 @@ const CREDENCIAIS_DESENVOLVIMENTO = {
   senha: "Wvrs5521@",
 };
 
+const ALERTA_CONFIG = {
+  background: "#ffffff",
+  color: "#111923",
+  confirmButtonColor: "#ea580c",
+  backdrop: "rgba(11, 17, 24, 0.6)",
+};
+
 function Settings({ onLoginSuccess, onVoltar }) {
   const handleEntrar = async (event) => {
     event.preventDefault();
     const dados = new FormData(event.currentTarget);
-    const id = dados.get("id");
-    const senha = dados.get("senha");
+    const id = String(dados.get("id") ?? "").trim();
+    const senha = String(dados.get("senha") ?? "");
+
+    if (!id || !senha.trim()) {
+      await Swal.fire({
+        ...ALERTA_CONFIG,
+        icon: "warning",
+        title: "Credenciais incompletas",
+        text: "Preencha o login e a senha para continuar.",
+        confirmButtonText: "Entendi",
+      });
+      return;
+    }
 
     if (
       id === CREDENCIAIS_DESENVOLVIMENTO.id &&
       senha === CREDENCIAIS_DESENVOLVIMENTO.senha
     ) {
       await Swal.fire({
+        ...ALERTA_CONFIG,
         icon: "success",
         title: "Login realizado",
         text: "Acesso autorizado.",
@@ -30,9 +49,10 @@ function Settings({ onLoginSuccess, onVoltar }) {
     }
 
     await Swal.fire({
+      ...ALERTA_CONFIG,
       icon: "error",
       title: "Acesso negado",
-      text: "ID ou senha inválidos.",
+      text: "Login ou senha incorretos. Verifique suas credenciais.",
       confirmButtonText: "Tentar novamente",
     });
   };
@@ -42,13 +62,18 @@ function Settings({ onLoginSuccess, onVoltar }) {
       <div className="settings__heading">
         <span className="settings__eyebrow">Configurações</span>
         <h2 id="settings-title">Acesso</h2>
-        <p>Informe suas credenciais.</p>
+        <p>Entre com suas credenciais para acessar as configurações.</p>
       </div>
 
       <form className="settings__form" onSubmit={handleEntrar}>
         <label className="settings__field">
-          <span>ID</span>
-          <input type="text" name="id" autoComplete="username" required />
+          <span>Login</span>
+          <input
+            type="text"
+            name="id"
+            autoComplete="username"
+            aria-required="true"
+          />
         </label>
 
         <label className="settings__field">
@@ -57,7 +82,7 @@ function Settings({ onLoginSuccess, onVoltar }) {
             type="password"
             name="senha"
             autoComplete="current-password"
-            required
+            aria-required="true"
           />
         </label>
 
