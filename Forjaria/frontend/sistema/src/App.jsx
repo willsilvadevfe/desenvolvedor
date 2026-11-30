@@ -10,6 +10,7 @@ import CortarHaste from "./components/CortarHaste";
 import Dashboard from "./components/Dashboard";
 import EndireitamentoPrutton from "./components/EndireitamentoPrutton";
 import EndireitamentoRD6 from "./components/EndireitamentoRD6";
+import Forjar from "./components/Forjar";
 import Registro from "./components/Registro";
 import Settings from "./components/Settings";
 import SoldaPorFriccao from "./components/SoldaPorFriccao";
@@ -88,6 +89,7 @@ const PROCESSOS_INDUSTRIAIS = [
 function App() {
   const [processoSelecionado, setProcessoSelecionado] = useState(null);
   const [mostrarCortarHaste, setMostrarCortarHaste] = useState(false);
+  const [mostrarForjar, setMostrarForjar] = useState(false);
   const [mostrarCortarComprimento, setMostrarCortarComprimento] =
     useState(false);
   const [mostrarSoldaPorFriccao, setMostrarSoldaPorFriccao] = useState(false);
@@ -103,6 +105,7 @@ function App() {
   // Fecha todas as views e abre apenas a selecionada
   const navegarPara = (view) => {
     setMostrarCortarHaste(view === "cortarHaste");
+    setMostrarForjar(view === "forjar");
     setMostrarCortarComprimento(view === "cortarComprimento");
     setMostrarSoldaPorFriccao(view === "soldaPorFriccao");
     setMostrarEndireitamentoPrutton(view === "endireitamentoPrutton");
@@ -117,6 +120,10 @@ function App() {
   const handleAcessarProcesso = (processo) => {
     if (processo.id === "cortar-haste-14h") {
       navegarPara("cortarHaste");
+      return;
+    }
+    if (processo.id === "prensa") {
+      navegarPara("forjar");
       return;
     }
     if (processo.id === "corte-comprimento-2rc") {
@@ -213,6 +220,8 @@ function App() {
           <Registro onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarHaste ? (
           <CortarHaste onVoltar={() => navegarPara(null)} />
+        ) : mostrarForjar ? (
+          <Forjar onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarComprimento ? (
           <CortarComprimento onVoltar={() => navegarPara(null)} />
         ) : mostrarSoldaPorFriccao ? (

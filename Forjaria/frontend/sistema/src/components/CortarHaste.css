@@ -123,6 +123,44 @@
   color: var(--color-forge-600);
 }
 
+.cortar-haste__field--required {
+  padding: var(--space-3);
+  background: linear-gradient(
+    110deg,
+    var(--color-forge-50),
+    var(--bg-surface)
+  );
+  border: 1px solid rgba(234, 88, 12, 0.3);
+  border-left: 4px solid var(--accent-primary);
+  border-radius: var(--radius-md);
+}
+
+.cortar-haste__field--required strong {
+  color: var(--color-forge-600);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cortar-haste__equipment-selector {
+  padding: var(--space-4);
+  color: var(--color-forge-600);
+  background: linear-gradient(
+    110deg,
+    var(--color-forge-50),
+    var(--bg-surface)
+  );
+  border: 2px solid rgba(234, 88, 12, 0.4);
+  border-left-width: 6px;
+  border-radius: var(--radius-md);
+}
+
+.cortar-haste__equipment-selector strong {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 .cortar-haste__field input,
 .cortar-haste__field select,
 .cortar-haste__field textarea {

@@ -1,0 +1,99 @@
+.forjar__measurements {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.forjar__measurements legend {
+  padding: 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.forjar__measurement-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.forjar__measurement {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.forjar__remove-button,
+.forjar__add-button {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.forjar__remove-button {
+  color: var(--color-rejected-700);
+  background-color: var(--bg-surface);
+}
+
+.forjar__remove-button:hover {
+  background-color: var(--color-rejected-100);
+  border-color: var(--color-rejected-600);
+}
+
+.forjar__add-button {
+  justify-self: start;
+  color: var(--color-forge-600);
+  background-color: var(--color-forge-50);
+  border-color: rgba(234, 88, 12, 0.3);
+}
+
+.forjar__add-button:hover {
+  background-color: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+}
+
+.forjar__remove-button:focus-visible,
+.forjar__add-button:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.forjar__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .forjar__measurement {
+    grid-template-columns: 1fr;
+  }
+
+  .forjar__remove-button,
+  .forjar__add-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forjar__remove-button,
+  .forjar__add-button {
+    transition: none;
+  }
+}

@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "./CortarHaste.css";
+import { validarCamposIdentificacao } from "./validarCamposIdentificacao";
 
 function CortarComprimento({ onVoltar }) {
   const [resultado, setResultado] = useState("");
+  const equipamentoRef = useRef(null);
+  const formularioRef = useRef(null);
 
   const limitarCasasDecimais = (event) => {
     const { value } = event.target;
@@ -13,7 +16,15 @@ function CortarComprimento({ onVoltar }) {
     }
   };
 
-  const handleDecisao = (decisao) => {
+  const handleDecisao = async (decisao) => {
+    if (!(await validarCamposIdentificacao(formularioRef.current))) {
+      return;
+    }
+
+    if (!equipamentoRef.current.reportValidity()) {
+      return;
+    }
+
     setResultado(`Inspeção ${decisao.toLowerCase()} registrada.`);
   };
 
@@ -29,10 +40,38 @@ function CortarComprimento({ onVoltar }) {
         </div>
       </div>
 
-      <form className="cortar-haste__form">
+      <form ref={formularioRef} className="cortar-haste__form">
+        <label className="cortar-haste__field cortar-haste__equipment-selector">
+          <span>
+            Equipamento a ser aprovado <strong>(obrigatório)</strong>
+          </span>
+          <select
+            ref={equipamentoRef}
+            name="equipamento"
+            defaultValue=""
+            required
+          >
+            <option value="" disabled>
+              Selecione a célula
+            </option>
+            <option value="Célula 1">Célula 1</option>
+            <option value="Célula 2">Célula 2</option>
+            <option value="Célula 3">Célula 3</option>
+            <option value="Célula 4">Célula 4</option>
+            <option value="Célula 5">Célula 5</option>
+            <option value="Célula 6">Célula 6</option>
+            <option value="Célula 7">Célula 7</option>
+            <option value="Célula 8">Célula 8</option>
+            <option value="Célula 9">Célula 9</option>
+            <option value="Célula 10">Célula 10</option>
+          </select>
+        </label>
+
         <div className="cortar-haste__fields">
-          <label className="cortar-haste__field">
-            <span>Tipo</span>
+          <label className="cortar-haste__field cortar-haste__field--required">
+            <span>
+              Tipo <strong>(obrigatório)</strong>
+            </span>
             <select name="tipo" defaultValue="" required>
               <option value="" disabled>
                 Selecione o tipo
@@ -43,8 +82,10 @@ function CortarComprimento({ onVoltar }) {
             </select>
           </label>
 
-          <label className="cortar-haste__field">
-            <span>Válvula</span>
+          <label className="cortar-haste__field cortar-haste__field--required">
+            <span>
+              Válvula <strong>(obrigatório)</strong>
+            </span>
             <input
               type="number"
               name="valvula"
@@ -52,6 +93,7 @@ function CortarComprimento({ onVoltar }) {
               max="9999"
               step="1"
               inputMode="numeric"
+              required
               onChange={(event) => {
                 if (event.target.value.length > 4) {
                   event.target.value = event.target.value.slice(0, 4);

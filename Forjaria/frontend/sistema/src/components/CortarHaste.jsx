@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "./CortarHaste.css";
+import { validarCamposIdentificacao } from "./validarCamposIdentificacao";
 
 function CortarHaste({ onVoltar }) {
   const [resultado, setResultado] = useState("");
+  const formularioRef = useRef(null);
 
   const limitarCasasDecimais = (event) => {
     const { value } = event.target;
@@ -13,7 +15,11 @@ function CortarHaste({ onVoltar }) {
     }
   };
 
-  const handleDecisao = (decisao) => {
+  const handleDecisao = async (decisao) => {
+    if (!(await validarCamposIdentificacao(formularioRef.current))) {
+      return;
+    }
+
     setResultado(`Inspeção ${decisao.toLowerCase()} registrada.`);
   };
 
@@ -27,10 +33,12 @@ function CortarHaste({ onVoltar }) {
         </div>
       </div>
 
-      <form className="cortar-haste__form">
+      <form ref={formularioRef} className="cortar-haste__form">
         <div className="cortar-haste__fields">
-          <label className="cortar-haste__field">
-            <span>Tipo</span>
+          <label className="cortar-haste__field cortar-haste__field--required">
+            <span>
+              Tipo <strong>(obrigatório)</strong>
+            </span>
             <select name="tipo" defaultValue="" required>
               <option value="" disabled>
                 Selecione o tipo
@@ -41,8 +49,10 @@ function CortarHaste({ onVoltar }) {
             </select>
           </label>
 
-          <label className="cortar-haste__field">
-            <span>Válvula</span>
+          <label className="cortar-haste__field cortar-haste__field--required">
+            <span>
+              Válvula <strong>(obrigatório)</strong>
+            </span>
             <input
               type="number"
               name="valvula"
@@ -50,6 +60,7 @@ function CortarHaste({ onVoltar }) {
               max="9999"
               step="1"
               inputMode="numeric"
+              required
               onChange={(event) => {
                 if (event.target.value.length > 4) {
                   event.target.value = event.target.value.slice(0, 4);
