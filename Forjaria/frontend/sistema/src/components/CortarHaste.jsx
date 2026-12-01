@@ -27,7 +27,7 @@ function CortarHaste({ onVoltar }) {
     <section className="cortar-haste" aria-labelledby="cortar-haste-title">
       <div className="cortar-haste__heading">
         <div>
-          <span className="cortar-haste__eyebrow">14H</span>
+          <span className="cortar-haste__eyebrow">FIP 008</span>
           <h2 id="cortar-haste-title">Aprovação — Cortar haste 14H</h2>
           <p>Preencha os dados do formulário para registrar a aprovação.</p>
         </div>
@@ -89,6 +89,16 @@ function CortarHaste({ onVoltar }) {
               step="0.01"
               onChange={limitarCasasDecimais}
             />
+          </label>
+
+          <label className="cortar-haste__field">
+            <span>Aço</span>
+            <input type="text" name="aco" />
+          </label>
+
+          <label className="cortar-haste__field">
+            <span>Cor da barra</span>
+            <input type="text" name="corBarra" />
           </label>
         </div>
 

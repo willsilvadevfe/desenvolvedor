@@ -1,0 +1,4 @@
+Vamos iniciar nosso backend.
+
+Esse projeto será um App com Electron (já instalado no projeto),
+Criei o app.js o index.js e o banco de dados que será vinculado ao nosso Usuarios.jsx no nosso frontend, preciso que crie os arquivos do Electron para que possa se conectar com frontend + backend (preload.js e main.js)

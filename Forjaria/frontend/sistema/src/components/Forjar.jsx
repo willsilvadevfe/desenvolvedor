@@ -108,6 +108,7 @@ function Forjar({ onVoltar }) {
             <option value="Prensa 3">Prensa 3</option>
             <option value="Prensa 4">Prensa 4</option>
             <option value="Prensa 5">Prensa 5</option>
+            <option value="Prensa 6">Prensa 6</option>
             <option value="Prensa 6 (Operador)">Prensa 6 (Operador)</option>
             <option value="Prensa 6 (Robo)">Prensa 6 (Robo)</option>
             <option value="Prensa 7">Prensa 7</option>

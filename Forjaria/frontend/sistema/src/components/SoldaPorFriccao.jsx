@@ -32,10 +32,8 @@ function SoldaPorFriccao({ onVoltar }) {
     <section className="cortar-haste" aria-labelledby="solda-friccao-title">
       <div className="cortar-haste__heading">
         <div>
-          <span className="cortar-haste__eyebrow">35F</span>
-          <h2 id="solda-friccao-title">
-            Aprovação — Solda por fricção 35F
-          </h2>
+          <span className="cortar-haste__eyebrow">FIP 043</span>
+          <h2 id="solda-friccao-title">Aprovação — Solda por fricção 35F</h2>
           <p>Preencha os dados do formulário para registrar a aprovação.</p>
         </div>
       </div>

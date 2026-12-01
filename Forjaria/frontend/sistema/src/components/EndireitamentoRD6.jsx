@@ -29,13 +29,14 @@ function EndireitamentoRD6({ onVoltar }) {
   };
 
   return (
-    <section className="cortar-haste" aria-labelledby="endireitamento-rd6-title">
+    <section
+      className="cortar-haste"
+      aria-labelledby="endireitamento-rd6-title"
+    >
       <div className="cortar-haste__heading">
         <div>
-          <span className="cortar-haste__eyebrow">RD6 • FIP 007</span>
-          <h2 id="endireitamento-rd6-title">
-            Aprovação — Endireitamento RD6
-          </h2>
+          <span className="cortar-haste__eyebrow">FIP 007</span>
+          <h2 id="endireitamento-rd6-title">Aprovação — Endireitamento RD6</h2>
           <p>Preencha os dados do formulário para registrar a aprovação.</p>
         </div>
       </div>

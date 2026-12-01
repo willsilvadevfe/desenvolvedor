@@ -5,14 +5,7 @@ import "./Settings.css";
 // Credenciais temporárias no frontend; substituir pela autenticação da API.
 const CREDENCIAIS_DESENVOLVIMENTO = {
   id: "admin",
-  senha: "Wvrs5521@",
-};
-
-const ALERTA_CONFIG = {
-  background: "#ffffff",
-  color: "#111923",
-  confirmButtonColor: "#ea580c",
-  backdrop: "rgba(11, 17, 24, 0.6)",
+  senha: "admin",
 };
 
 function Settings({ onLoginSuccess, onVoltar }) {
@@ -24,11 +17,15 @@ function Settings({ onLoginSuccess, onVoltar }) {
 
     if (!id || !senha.trim()) {
       await Swal.fire({
-        ...ALERTA_CONFIG,
         icon: "warning",
+        iconColor: "var(--color-forge-600)",
         title: "Credenciais incompletas",
         text: "Preencha o login e a senha para continuar.",
         confirmButtonText: "Entendi",
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        confirmButtonColor: "var(--accent-primary)",
+        backdrop: "rgba(11, 17, 24, 0.6)",
       });
       return;
     }
@@ -38,22 +35,32 @@ function Settings({ onLoginSuccess, onVoltar }) {
       senha === CREDENCIAIS_DESENVOLVIMENTO.senha
     ) {
       await Swal.fire({
-        ...ALERTA_CONFIG,
         icon: "success",
-        title: "Login realizado",
+        iconColor: "var(--color-approved-700)",
+        title: "Usuário logado com sucesso",
         text: "Acesso autorizado.",
-        confirmButtonText: "Continuar",
+        timer: 1500,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        confirmButtonColor: "var(--accent-primary)",
+        backdrop: "rgba(11, 17, 24, 0.6)",
       });
       onLoginSuccess();
       return;
     }
 
     await Swal.fire({
-      ...ALERTA_CONFIG,
       icon: "error",
+      iconColor: "var(--color-rejected-700)",
       title: "Acesso negado",
       text: "Login ou senha incorretos. Verifique suas credenciais.",
       confirmButtonText: "Tentar novamente",
+      background: "var(--bg-surface)",
+      color: "var(--text-primary)",
+      confirmButtonColor: "var(--accent-primary)",
+      backdrop: "rgba(11, 17, 24, 0.6)",
     });
   };
 
@@ -90,11 +97,7 @@ function Settings({ onLoginSuccess, onVoltar }) {
           <button type="submit" className="settings__enter">
             Entrar
           </button>
-          <button
-            type="button"
-            className="settings__back"
-            onClick={onVoltar}
-          >
+          <button type="button" className="settings__back" onClick={onVoltar}>
             Voltar
           </button>
         </div>

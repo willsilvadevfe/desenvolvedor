@@ -29,10 +29,13 @@ function CortarComprimento({ onVoltar }) {
   };
 
   return (
-    <section className="cortar-haste" aria-labelledby="cortar-comprimento-title">
+    <section
+      className="cortar-haste"
+      aria-labelledby="cortar-comprimento-title"
+    >
       <div className="cortar-haste__heading">
         <div>
-          <span className="cortar-haste__eyebrow">2RC</span>
+          <span className="cortar-haste__eyebrow">FIP 104</span>
           <h2 id="cortar-comprimento-title">
             Aprovação — Corte de comprimento 2RC
           </h2>

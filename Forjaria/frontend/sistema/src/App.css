@@ -443,33 +443,11 @@
 }
 
 /* ==========================================================================
-   Rodapé da página
-   ========================================================================== */
-.app-footer {
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.app-footer__container {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-6);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-/* ==========================================================================
    Responsividade
    ========================================================================== */
 @media (max-width: 640px) {
   .app-header__container,
-  .app-main,
-  .app-footer__container {
+  .app-main {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }

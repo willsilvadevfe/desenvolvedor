@@ -7,6 +7,7 @@ import {
 import "./App.css";
 import CortarComprimento from "./components/CortarComprimento";
 import CortarHaste from "./components/CortarHaste";
+import CortarTarugo from "./components/CortarTarugo";
 import Dashboard from "./components/Dashboard";
 import EndireitamentoPrutton from "./components/EndireitamentoPrutton";
 import EndireitamentoRD6 from "./components/EndireitamentoRD6";
@@ -29,20 +30,20 @@ import {
 
 const PROCESSOS_INDUSTRIAIS = [
   {
+    id: "cortar-tarugo-federal",
+    nome: "Cortar Tarugo - Federal",
+    codigo: "FIP 001",
+    categoria: "Operação Corte de Tarugo",
+    rota: "/cortar-tarugo-federal",
+    Icone: IconCortarTarugo,
+  },
+  {
     id: "cortar-haste-14h",
     nome: "Cortar haste - 14H",
     codigo: "FIP 008",
     categoria: "Operação Cortar Haste",
     rota: "/cortar-haste-14h",
     Icone: IconCortarHaste,
-  },
-  {
-    id: "cortar-tarugo-federal",
-    nome: "Cortar Tarugo - Federal",
-    codigo: "Cortar Tarugo",
-    categoria: "Operação Corte de Tarugo",
-    rota: "/cortar-tarugo-federal",
-    Icone: IconCortarTarugo,
   },
   {
     id: "prensa",
@@ -89,6 +90,7 @@ const PROCESSOS_INDUSTRIAIS = [
 function App() {
   const [processoSelecionado, setProcessoSelecionado] = useState(null);
   const [mostrarCortarHaste, setMostrarCortarHaste] = useState(false);
+  const [mostrarCortarTarugo, setMostrarCortarTarugo] = useState(false);
   const [mostrarForjar, setMostrarForjar] = useState(false);
   const [mostrarCortarComprimento, setMostrarCortarComprimento] =
     useState(false);
@@ -105,6 +107,7 @@ function App() {
   // Fecha todas as views e abre apenas a selecionada
   const navegarPara = (view) => {
     setMostrarCortarHaste(view === "cortarHaste");
+    setMostrarCortarTarugo(view === "cortarTarugo");
     setMostrarForjar(view === "forjar");
     setMostrarCortarComprimento(view === "cortarComprimento");
     setMostrarSoldaPorFriccao(view === "soldaPorFriccao");
@@ -120,6 +123,10 @@ function App() {
   const handleAcessarProcesso = (processo) => {
     if (processo.id === "cortar-haste-14h") {
       navegarPara("cortarHaste");
+      return;
+    }
+    if (processo.id === "cortar-tarugo-federal") {
+      navegarPara("cortarTarugo");
       return;
     }
     if (processo.id === "prensa") {
@@ -220,6 +227,8 @@ function App() {
           <Registro onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarHaste ? (
           <CortarHaste onVoltar={() => navegarPara(null)} />
+        ) : mostrarCortarTarugo ? (
+          <CortarTarugo onVoltar={() => navegarPara(null)} />
         ) : mostrarForjar ? (
           <Forjar onVoltar={() => navegarPara(null)} />
         ) : mostrarCortarComprimento ? (
@@ -319,13 +328,6 @@ function App() {
           </section>
         )}
       </main>
-
-      <footer className="app-footer">
-        <div className="app-footer__container">
-          <span>Forjaria SJDC • Qualidade Industrial</span>
-          <span>Módulo de Aprovação de Peças</span>
-        </div>
-      </footer>
     </div>
   );
 }

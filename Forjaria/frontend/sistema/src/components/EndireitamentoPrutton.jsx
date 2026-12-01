@@ -35,7 +35,7 @@ function EndireitamentoPrutton({ onVoltar }) {
     >
       <div className="cortar-haste__heading">
         <div>
-          <span className="cortar-haste__eyebrow">Prutton • FIP 006</span>
+          <span className="cortar-haste__eyebrow">FIP 006</span>
           <h2 id="endireitamento-prutton-title">
             Aprovação — Endireitamento Prutton
           </h2>
