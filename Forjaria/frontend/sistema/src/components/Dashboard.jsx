@@ -1,21 +1,338 @@
-import './Dashboard.css';
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  Award,
+  CalendarDays,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
+import "./Dashboard.css";
 
-/**
- * Dashboard.jsx
- * Página de painéis e gráficos — dados serão integrados via API futuramente.
- */
+const TIPOS = ["V", "VS", "XV"];
+const CORES_TIPO = ["#ea580c", "#2563eb", "#16a34a"];
+const CORES_GRAFICO = {
+  texto: "#425468",
+  grade: "#ecf0f5",
+  fundo: "#111923",
+};
+
+let chartLibraryPromise;
+
+function carregarBibliotecaDeGraficos() {
+  if (!chartLibraryPromise) {
+    chartLibraryPromise = import("chart.js").then((biblioteca) => {
+      biblioteca.Chart.register(
+        biblioteca.ArcElement,
+        biblioteca.CategoryScale,
+        biblioteca.Filler,
+        biblioteca.Legend,
+        biblioteca.LineController,
+        biblioteca.LineElement,
+        biblioteca.LinearScale,
+        biblioteca.PieController,
+        biblioteca.PointElement,
+        biblioteca.Tooltip,
+      );
+      return biblioteca.Chart;
+    });
+  }
+
+  return chartLibraryPromise;
+}
+
+function Grafico({ tipo, dados, opcoes, rotulo }) {
+  const canvasRef = useRef(null);
+  const [erroGrafico, setErroGrafico] = useState("");
+
+  useEffect(() => {
+    let componenteAtivo = true;
+    let grafico;
+
+    carregarBibliotecaDeGraficos()
+      .then((Chart) => {
+        if (!componenteAtivo || !canvasRef.current) {
+          return;
+        }
+
+        grafico = new Chart(canvasRef.current, {
+          type: tipo,
+          data: dados,
+          options: opcoes,
+        });
+      })
+      .catch((error) => {
+        if (componenteAtivo) {
+          setErroGrafico(`Não foi possível carregar o gráfico: ${error.message}`);
+        }
+      });
+
+    return () => {
+      componenteAtivo = false;
+      grafico?.destroy();
+    };
+  }, [dados, opcoes, tipo]);
+
+  if (erroGrafico) {
+    return (
+      <p className="dashboard__chart-message" role="alert">
+        {erroGrafico}
+      </p>
+    );
+  }
+
+  return <canvas ref={canvasRef} role="img" aria-label={rotulo} />;
+}
+
+function obterContagemPorTipo(registros) {
+  return TIPOS.map(
+    (tipo) => registros.filter((registro) => registro.tipo === tipo).length,
+  );
+}
+
 function Dashboard({ onVoltar }) {
-  // Placeholders para os dados que virão do banco de dados
-  const metricas = [
-    { label: 'Total de inspeções', valor: '—', cor: 'azul', icone: '📋' },
-    { label: 'Aprovadas', valor: '—', cor: 'verde', icone: '✅' },
-    { label: 'Rejeitadas', valor: '—', cor: 'vermelho', icone: '❌' },
-    { label: 'Taxa de aprovação', valor: '—', cor: 'laranja', icone: '📊' },
-  ];
+  const [aprovacoes, setAprovacoes] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let componenteAtivo = true;
+
+    const carregarAprovacoes = async () => {
+      try {
+        if (!window.electronAPI?.aprovacoes) {
+          throw new Error("A API de aprovações não está disponível.");
+        }
+
+        const lista = await window.electronAPI.aprovacoes.listar();
+        if (!Array.isArray(lista)) {
+          throw new Error("O backend retornou uma lista de aprovações inválida.");
+        }
+
+        if (componenteAtivo) {
+          setAprovacoes(lista);
+          setErro("");
+        }
+      } catch (error) {
+        if (componenteAtivo) {
+          setErro(error.message);
+        }
+      } finally {
+        if (componenteAtivo) {
+          setCarregando(false);
+        }
+      }
+    };
+
+    carregarAprovacoes();
+    return () => {
+      componenteAtivo = false;
+    };
+  }, []);
+
+  const estatisticas = useMemo(() => {
+    const aprovadas = aprovacoes.filter(
+      (registro) => registro.status === "Aprovado",
+    );
+    const rejeitadas = aprovacoes.filter(
+      (registro) => registro.status === "Rejeitado",
+    );
+    const total = aprovacoes.length;
+    const percentualAprovado = total
+      ? Math.round((aprovadas.length / total) * 100)
+      : 0;
+    const percentualRejeitado = total ? 100 - percentualAprovado : 0;
+    const auditoresPorNome = new Map();
+
+    aprovacoes.forEach((registro) => {
+      const nome = registro.auditor?.trim();
+      if (!nome) {
+        return;
+      }
+
+      const auditor = auditoresPorNome.get(nome) ?? {
+        nome,
+        total: 0,
+        aprovadas: 0,
+        rejeitadas: 0,
+      };
+      auditor.total += 1;
+      if (registro.status === "Aprovado") {
+        auditor.aprovadas += 1;
+      } else if (registro.status === "Rejeitado") {
+        auditor.rejeitadas += 1;
+      }
+      auditoresPorNome.set(nome, auditor);
+    });
+
+    const auditores = [...auditoresPorNome.values()]
+      .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
+      .slice(0, 3);
+
+    return {
+      total,
+      aprovadas,
+      rejeitadas,
+      percentualAprovado,
+      percentualRejeitado,
+      auditores,
+    };
+  }, [aprovacoes]);
+
+  const dadosTiposAprovados = useMemo(
+    () => ({
+      labels: TIPOS,
+      datasets: [
+        {
+          data: obterContagemPorTipo(estatisticas.aprovadas),
+          backgroundColor: CORES_TIPO,
+          borderColor: "#ffffff",
+          borderWidth: 3,
+          hoverOffset: 8,
+        },
+      ],
+    }),
+    [estatisticas.aprovadas],
+  );
+
+  const dadosTiposRejeitados = useMemo(
+    () => ({
+      labels: TIPOS,
+      datasets: [
+        {
+          data: obterContagemPorTipo(estatisticas.rejeitadas),
+          backgroundColor: CORES_TIPO,
+          borderColor: "#ffffff",
+          borderWidth: 3,
+          hoverOffset: 8,
+        },
+      ],
+    }),
+    [estatisticas.rejeitadas],
+  );
+
+  const agora = new Date();
+  const anoAtual = agora.getFullYear();
+  const mesAtual = agora.getMonth();
+  const quantidadeDiasNoMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+  const rotuloMes = agora.toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+  const rotuloMesCapitalizado =
+    rotuloMes.charAt(0).toUpperCase() + rotuloMes.slice(1);
+
+  const dadosDiarios = useMemo(() => {
+    const contagemPorDia = Array(quantidadeDiasNoMes).fill(0);
+
+    aprovacoes.forEach((registro) => {
+      const data = new Date(registro.createdAt);
+      if (
+        !Number.isNaN(data.getTime()) &&
+        data.getFullYear() === anoAtual &&
+        data.getMonth() === mesAtual
+      ) {
+        contagemPorDia[data.getDate() - 1] += 1;
+      }
+    });
+
+    return {
+      labels: contagemPorDia.map((_, indice) =>
+        String(indice + 1).padStart(2, "0"),
+      ),
+      datasets: [
+        {
+          label: "Inspeções",
+          data: contagemPorDia,
+          borderColor: "#ea580c",
+          backgroundColor: "rgba(234, 88, 12, 0.12)",
+          pointBackgroundColor: "#ffffff",
+          pointBorderColor: "#ea580c",
+          pointBorderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          fill: true,
+          tension: 0.35,
+        },
+      ],
+    };
+  }, [aprovacoes, anoAtual, mesAtual, quantidadeDiasNoMes]);
+
+  const opcoesPizza = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            color: CORES_GRAFICO.texto,
+            usePointStyle: true,
+            pointStyle: "circle",
+            padding: 20,
+            font: { family: "Inter, Segoe UI, sans-serif", size: 12 },
+          },
+        },
+        tooltip: {
+          backgroundColor: CORES_GRAFICO.fundo,
+          padding: 12,
+          callbacks: {
+            label: (context) => ` ${context.label}: ${context.parsed} peças`,
+          },
+        },
+      },
+    }),
+    [],
+  );
+
+  const opcoesLinha = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: "index" },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: CORES_GRAFICO.fundo,
+          padding: 12,
+          callbacks: {
+            label: (context) => ` ${context.parsed.y} inspeções`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: CORES_GRAFICO.texto,
+            autoSkip: false,
+            maxRotation: 0,
+            font: { family: "Inter, Segoe UI, sans-serif", size: 10 },
+          },
+          title: {
+            display: true,
+            text: "Dia do mês",
+            color: CORES_GRAFICO.texto,
+            font: { family: "Inter, Segoe UI, sans-serif", size: 11 },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0,
+            stepSize: 1,
+            color: CORES_GRAFICO.texto,
+          },
+          grid: { color: CORES_GRAFICO.grade },
+        },
+      },
+    }),
+    [],
+  );
+
+  const dadosDisponiveis = !carregando && !erro;
 
   return (
     <div className="dashboard">
-      {/* Cabeçalho interno */}
       <div className="dashboard__header">
         <div className="dashboard__header-left">
           <button
@@ -24,91 +341,255 @@ function Dashboard({ onVoltar }) {
             onClick={onVoltar}
             aria-label="Voltar para o início"
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18">
-              <path d="M19 12H5M5 12L11 18M5 12L11 6"
-                stroke="currentColor" strokeWidth="2.2"
-                strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              width="18"
+              height="18"
+            >
+              <path
+                d="M19 12H5M5 12L11 18M5 12L11 6"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             Voltar
           </button>
           <div>
-            <h2 className="dashboard__title">Dashboard</h2>
+            <h2 className="dashboard__title">Dashboard de qualidade</h2>
             <p className="dashboard__subtitle">
-              Visão geral das inspeções de qualidade — dados em tempo real (em breve)
+              Indicadores e tendências das inspeções registradas.
             </p>
           </div>
         </div>
-        <span className="dashboard__badge">Em desenvolvimento</span>
+        <span className="dashboard__badge">
+          {carregando
+            ? "Carregando dados..."
+            : erro
+              ? "Dados indisponíveis"
+              : `${estatisticas.total} inspeções registradas`}
+        </span>
       </div>
 
-      {/* Cards de métricas */}
-      <div className="dashboard__metrics">
-        {metricas.map((m) => (
-          <div key={m.label} className={`dashboard__metric-card dashboard__metric-card--${m.cor}`}>
-            <span className="dashboard__metric-icon">{m.icone}</span>
-            <div>
-              <span className="dashboard__metric-valor">{m.valor}</span>
-              <span className="dashboard__metric-label">{m.label}</span>
+      {erro && (
+        <p className="dashboard__error" role="alert">
+          {erro}
+        </p>
+      )}
+
+      <section className="dashboard__metrics" aria-label="Indicadores gerais">
+        <article className="dashboard__metric-card dashboard__metric-card--azul">
+          <div>
+            <span className="dashboard__metric-valor">
+              {dadosDisponiveis ? estatisticas.total : "—"}
+            </span>
+            <span className="dashboard__metric-label">Total de inspeções</span>
+          </div>
+        </article>
+
+        <article className="dashboard__metric-card dashboard__metric-card--verde">
+          <div>
+            <span className="dashboard__metric-valor">
+              {dadosDisponiveis ? estatisticas.aprovadas.length : "—"}
+            </span>
+            <span className="dashboard__metric-label">Peças aprovadas</span>
+          </div>
+        </article>
+
+        <article className="dashboard__metric-card dashboard__metric-card--vermelho">
+          <div>
+            <span className="dashboard__metric-valor">
+              {dadosDisponiveis ? estatisticas.rejeitadas.length : "—"}
+            </span>
+            <span className="dashboard__metric-label">Peças rejeitadas</span>
+          </div>
+        </article>
+
+        <article className="dashboard__metric-card dashboard__metric-card--laranja">
+          <div className="dashboard__metric-rates">
+            <span className="dashboard__metric-label">Índice de decisões</span>
+            <div className="dashboard__rate-pair">
+              <span className="dashboard__rate dashboard__rate--approved">
+                {dadosDisponiveis
+                  ? `${estatisticas.percentualAprovado}% aprovadas`
+                  : "—"}
+              </span>
+              <span className="dashboard__rate dashboard__rate--rejected">
+                {dadosDisponiveis
+                  ? `${estatisticas.percentualRejeitado}% rejeitadas`
+                  : "—"}
+              </span>
             </div>
           </div>
-        ))}
-      </div>
+        </article>
+      </section>
 
-      {/* Área de gráficos — placeholders */}
-      <div className="dashboard__charts">
-        <div className="dashboard__chart-box">
+      <section className="dashboard__charts" aria-label="Gráficos de inspeção">
+        <article className="dashboard__chart-box">
           <div className="dashboard__chart-header">
-            <h3 className="dashboard__chart-title">Inspeções por Processo</h3>
-            <span className="dashboard__chart-tag">Gráfico de barras</span>
+            <div className="dashboard__chart-heading">
+              <span className="dashboard__chart-icon dashboard__chart-icon--approved">
+                <CheckCircle2 size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="dashboard__chart-title">Tipos aprovados</h3>
+                <p className="dashboard__chart-description">
+                  Distribuição por tipo de válvula
+                </p>
+              </div>
+            </div>
+            <span className="dashboard__chart-tag">Pizza</span>
           </div>
-          <div className="dashboard__chart-placeholder">
-            <svg viewBox="0 0 200 100" fill="none" width="160" aria-hidden="true">
-              <rect x="10"  y="60" width="22" height="40" rx="3" fill="var(--accent-primary)" fillOpacity="0.25" stroke="var(--accent-primary)" strokeWidth="1.5" />
-              <rect x="42"  y="40" width="22" height="60" rx="3" fill="var(--accent-primary)" fillOpacity="0.25" stroke="var(--accent-primary)" strokeWidth="1.5" />
-              <rect x="74"  y="20" width="22" height="80" rx="3" fill="var(--accent-primary)" fillOpacity="0.25" stroke="var(--accent-primary)" strokeWidth="1.5" />
-              <rect x="106" y="50" width="22" height="50" rx="3" fill="var(--accent-primary)" fillOpacity="0.25" stroke="var(--accent-primary)" strokeWidth="1.5" />
-              <rect x="138" y="30" width="22" height="70" rx="3" fill="var(--accent-primary)" fillOpacity="0.25" stroke="var(--accent-primary)" strokeWidth="1.5" />
-              <line x1="5" y1="100" x2="195" y2="100" stroke="var(--border-strong)" strokeWidth="1.5" />
-            </svg>
-            <p>Os dados serão carregados quando o banco estiver conectado.</p>
+          <div className="dashboard__pie-chart">
+            {carregando ? (
+              <p className="dashboard__chart-message">Carregando gráfico...</p>
+            ) : estatisticas.aprovadas.length === 0 ? (
+              <p className="dashboard__chart-message">
+                Ainda não há peças aprovadas.
+              </p>
+            ) : (
+              <Grafico
+                tipo="pie"
+                dados={dadosTiposAprovados}
+                opcoes={opcoesPizza}
+                rotulo="Gráfico de pizza dos tipos de peças aprovadas"
+              />
+            )}
           </div>
-        </div>
+        </article>
 
-        <div className="dashboard__chart-box">
+        <article className="dashboard__chart-box">
           <div className="dashboard__chart-header">
-            <h3 className="dashboard__chart-title">Aprovadas × Rejeitadas</h3>
-            <span className="dashboard__chart-tag">Gráfico de rosca</span>
+            <div className="dashboard__chart-heading">
+              <span className="dashboard__chart-icon dashboard__chart-icon--rejected">
+                <XCircle size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="dashboard__chart-title">Tipos rejeitados</h3>
+                <p className="dashboard__chart-description">
+                  Distribuição por tipo de válvula
+                </p>
+              </div>
+            </div>
+            <span className="dashboard__chart-tag">Pizza</span>
           </div>
-          <div className="dashboard__chart-placeholder">
-            <svg viewBox="0 0 100 100" fill="none" width="90" aria-hidden="true">
-              <circle cx="50" cy="50" r="38" stroke="var(--accent-primary)" strokeWidth="18"
-                strokeDasharray="150 90" strokeDashoffset="30" strokeOpacity="0.25" />
-              <circle cx="50" cy="50" r="38" stroke="var(--color-approved-600)" strokeWidth="18"
-                strokeDasharray="90 150" strokeDashoffset="-120" strokeOpacity="0.25" />
-              <circle cx="50" cy="50" r="22" fill="var(--bg-surface)" />
-            </svg>
-            <p>Os dados serão carregados quando o banco estiver conectado.</p>
+          <div className="dashboard__pie-chart">
+            {carregando ? (
+              <p className="dashboard__chart-message">Carregando gráfico...</p>
+            ) : estatisticas.rejeitadas.length === 0 ? (
+              <p className="dashboard__chart-message">
+                Ainda não há peças rejeitadas.
+              </p>
+            ) : (
+              <Grafico
+                tipo="pie"
+                dados={dadosTiposRejeitados}
+                opcoes={opcoesPizza}
+                rotulo="Gráfico de pizza dos tipos de peças rejeitadas"
+              />
+            )}
           </div>
-        </div>
+        </article>
 
-        <div className="dashboard__chart-box dashboard__chart-box--wide">
+        <article className="dashboard__chart-box dashboard__chart-box--ranking">
           <div className="dashboard__chart-header">
-            <h3 className="dashboard__chart-title">Histórico de Inspeções — Últimos 30 dias</h3>
-            <span className="dashboard__chart-tag">Gráfico de linha</span>
+            <div className="dashboard__chart-heading">
+              <span className="dashboard__chart-icon dashboard__chart-icon--ranking">
+                <Award size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="dashboard__chart-title">Auditores em destaque</h3>
+                <p className="dashboard__chart-description">
+                  Top 3 por quantidade de registros
+                </p>
+              </div>
+            </div>
+            <span className="dashboard__chart-tag">Ranking</span>
           </div>
-          <div className="dashboard__chart-placeholder">
-            <svg viewBox="0 0 300 80" fill="none" width="260" aria-hidden="true">
-              <polyline points="10,70 50,50 90,55 130,30 170,40 210,20 250,35 290,15"
-                stroke="var(--accent-primary)" strokeWidth="2.5" strokeLinecap="round"
-                strokeLinejoin="round" strokeOpacity="0.4" fill="none" />
-              <polyline points="10,70 50,50 90,55 130,30 170,40 210,20 250,35 290,15 290,80 10,80"
-                fill="var(--accent-primary)" fillOpacity="0.06" />
-              <line x1="5" y1="78" x2="295" y2="78" stroke="var(--border-strong)" strokeWidth="1.2" />
-            </svg>
-            <p>Os dados serão carregados quando o banco estiver conectado.</p>
+          <div className="dashboard__ranking">
+            {carregando ? (
+              <p className="dashboard__chart-message">Carregando ranking...</p>
+            ) : estatisticas.auditores.length === 0 ? (
+              <p className="dashboard__chart-message">
+                Ainda não há registros de auditores.
+              </p>
+            ) : (
+              estatisticas.auditores.map((auditor, indice) => (
+                <div className="dashboard__auditor-row" key={auditor.nome}>
+                  <span
+                    className={`dashboard__rank dashboard__rank--${indice + 1}`}
+                    aria-label={`Posição ${indice + 1}`}
+                  >
+                    {String(indice + 1).padStart(2, "0")}
+                  </span>
+                  <div className="dashboard__auditor-info">
+                    <strong>{auditor.nome}</strong>
+                    <span>
+                      <span className="dashboard__auditor-approved">
+                        {auditor.aprovadas} aprovadas
+                      </span>
+                      <span aria-hidden="true"> · </span>
+                      <span className="dashboard__auditor-rejected">
+                        {auditor.rejeitadas} rejeitadas
+                      </span>
+                    </span>
+                  </div>
+                  <span className="dashboard__auditor-total">
+                    {auditor.total}
+                    <small> registros</small>
+                  </span>
+                </div>
+              ))
+            )}
           </div>
-        </div>
-      </div>
+        </article>
+
+        <article className="dashboard__chart-box dashboard__chart-box--wide">
+          <div className="dashboard__chart-header">
+            <div className="dashboard__chart-heading">
+              <span className="dashboard__chart-icon dashboard__chart-icon--timeline">
+                <Activity size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="dashboard__chart-title">
+                  Inspeções por dia
+                </h3>
+                <p className="dashboard__chart-description">
+                  Volume diário durante {rotuloMesCapitalizado}
+                </p>
+              </div>
+            </div>
+            <span className="dashboard__chart-tag">
+              <CalendarDays size={13} aria-hidden="true" />
+              {quantidadeDiasNoMes} dias
+            </span>
+          </div>
+          <div className="dashboard__line-scroll">
+            <div className="dashboard__line-chart">
+              {carregando ? (
+                <p className="dashboard__chart-message">
+                  Carregando histórico...
+                </p>
+              ) : (
+                <Grafico
+                  tipo="line"
+                  dados={dadosDiarios}
+                  opcoes={opcoesLinha}
+                  rotulo={`Inspeções realizadas em cada dia de ${rotuloMesCapitalizado}`}
+                />
+              )}
+            </div>
+          </div>
+          {!carregando && (
+            <p className="dashboard__chart-footnote">
+              Dias sem inspeções são exibidos com valor zero.
+            </p>
+          )}
+        </article>
+      </section>
     </div>
   );
 }

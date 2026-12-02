@@ -1,5 +1,13 @@
-Vamos criar o backend para armazenar as aprovacoes realizadas. (aprovacoes.js), para todos os nosso equipamentos disponiveis, os campos obrigatórios para "Aprovar" serão: "Equipamento" (para formularios que contem essa opção, exemplo: prensa e solda por fricção), "Tipo" e "Válvula", caso algum desses campos não forem preenchidos return e avise o usuário da obrigatoriedade dos campos.
+Em Dashboard.jsx, precisamos estilizar os tipos de gráficos, enviando os dados da aprovacoes.js para o dashboard, utilizando estruturas gráficas profissionais:
 
-Caso os campos estejam preenchidos e se o usuário clicar em "Aprovar" precisamos abrir um modal para entrar com Login e Senha, essas credenciais precisam estar cadastradas no nosso banco onde criamos usuarios (Usuarios.jsx), se as credenciais forem confirmadas, a peça é aprovada e vai para o banco de dados contendo os campos "Auditor" (Nome do auditor cadastrado em Usuarios.jsx), "Equipamento" (Exemplo: Prensa, 14H, 2RC, etc), "Tipo" (V, VS, XV) e "Válvula". Dentro do banco de dados deve ter um campos de Status que armazene "Aprovado" ou  "Rejeitado", dependendo do botão clicado. Alerte o operador que tudo foi aprovado com sucesso e volte para página App.jsx
+Em "Tipo" vamos utilizar gráfico pizza para mostrar a quantidade de peças de cada tipo diferente, precisamos de 1 gráfico pizza para as peças aprovadas e outra gráfico pizza para as peças rejeitadas.
 
-Caso os campos estejam preenchidos e se o usuário clicar em "Rejeitar" precisamos abrir um modal para entrar com Login e Senha, essas credenciais precisam estar cadastradas no nosso banco onde criamos usuarios (Usuarios.jsx), se as credenciais forem confirmadas, a peça é Rejeitada e vai para o banco de dados contendo os campos "Auditor" (Nome do auditor cadastrado em Usuarios.jsx), "Equipamento" (Exemplo: Prensa, 14H, 2RC, etc), "Tipo" (V, VS, XV) e "Válvula". Dentro do banco de dados deve ter um campos de Status que armazene "Aprovado" ou  "Rejeitado", dependendo do botão clicado. Alerte o operador que foi reprovado com sucesso e volte para página App.jsx
+Colocar 1 card para a quantidade total de aprovacoes (aprovadas e rejeitavas).
+Colocar 1 card para a quantidade de peças aprovadas.
+Colocar 1 card para a quantidade de peças rejeitadas.
+Colocar 1 card para porcentagem % de aprovacoes e rejeicoes.
+
+Colocar 1 rank de top 3 auditores que mais tem registros no banco de dados (aprovados e rejeitados).
+Colocar 1 gráfico em linhas que contem todos os dias do mês para a quantidade de inspeções feitas.
+
+Faça uma estilização bonita utilizando as cores do projeto, para que seja atraente ao usuário, vamos utilizar a biblioteca chart.js que já está instalado no projeto.
