@@ -1,10 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import "./CortarHaste.css";
-import { validarCamposIdentificacao } from "./validarCamposIdentificacao";
+import { registrarAprovacao } from "./registrarAprovacao";
 
 function SoldaPorFriccao({ onVoltar }) {
-  const [resultado, setResultado] = useState("");
-  const equipamentoRef = useRef(null);
   const formularioRef = useRef(null);
 
   const limitarCasasDecimais = (event) => {
@@ -17,15 +15,14 @@ function SoldaPorFriccao({ onVoltar }) {
   };
 
   const handleDecisao = async (decisao) => {
-    if (!(await validarCamposIdentificacao(formularioRef.current))) {
-      return;
+    const registrada = await registrarAprovacao(
+      formularioRef.current,
+      decisao,
+      "Solda por fricção 35F",
+    );
+    if (registrada) {
+      onVoltar();
     }
-
-    if (!equipamentoRef.current.reportValidity()) {
-      return;
-    }
-
-    setResultado(`Inspeção ${decisao.toLowerCase()} registrada.`);
   };
 
   return (
@@ -44,7 +41,6 @@ function SoldaPorFriccao({ onVoltar }) {
             Equipamento a ser aprovado <strong>(obrigatório)</strong>
           </span>
           <select
-            ref={equipamentoRef}
             name="equipamento"
             defaultValue=""
             required
@@ -166,24 +162,18 @@ function SoldaPorFriccao({ onVoltar }) {
           <textarea name="observacao" rows="4" />
         </label>
 
-        {resultado && (
-          <p className="cortar-haste__result" role="status">
-            {resultado}
-          </p>
-        )}
-
         <div className="cortar-haste__actions">
           <button
             type="button"
             className="cortar-haste__button cortar-haste__button--approve"
-            onClick={() => handleDecisao("Aprovada")}
+            onClick={() => handleDecisao("Aprovado")}
           >
             Aprovar
           </button>
           <button
             type="button"
             className="cortar-haste__button cortar-haste__button--reject"
-            onClick={() => handleDecisao("Rejeitada")}
+            onClick={() => handleDecisao("Rejeitado")}
           >
             Rejeitar
           </button>

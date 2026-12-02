@@ -1,16 +1,88 @@
 const { promisify } = require("node:util");
-const { randomBytes, scrypt } = require("node:crypto");
+const {
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} = require("node:crypto");
 const express = require("express");
 const Usuarios = require("./models/usuarios");
+const Aprovacoes = require("./models/aprovacoes");
 
 const router = express.Router();
 const scryptAsync = promisify(scrypt);
+
+const verificarSenha = async (password, passwordHash) => {
+  const [salt, chaveHex] = passwordHash.split(":");
+  if (!salt || !/^[\da-f]{128}$/i.test(chaveHex)) {
+    return false;
+  }
+
+  const chaveArmazenada = Buffer.from(chaveHex, "hex");
+  const chaveInformada = await scryptAsync(password, salt, chaveArmazenada.length);
+  return timingSafeEqual(chaveArmazenada, chaveInformada);
+};
 
 const hashPassword = async (password) => {
   const salt = randomBytes(16).toString("hex");
   const key = await scryptAsync(password, salt, 64);
   return `${salt}:${key.toString("hex")}`;
 };
+
+router.get("/aprovacoes", async (_req, res) => {
+  try {
+    const aprovacoes = await Aprovacoes.findAll({
+      order: [["createdAt", "DESC"]],
+    });
+
+    res.json(aprovacoes);
+  } catch (error) {
+    console.error("Erro ao consultar aprovações:", error);
+    res.status(500).json({ mensagem: "Erro ao consultar aprovações." });
+  }
+});
+
+router.post("/aprovacoes", async (req, res) => {
+  const { login, password, equipamento, tipo, valvula, status } = req.body ?? {};
+  const id = typeof login === "string" && /^\d+$/.test(login) ? Number(login) : NaN;
+
+  if (
+    !Number.isSafeInteger(id) ||
+    typeof password !== "string" ||
+    !password ||
+    typeof equipamento !== "string" ||
+    !equipamento.trim() ||
+    equipamento.trim().length > 50 ||
+    !["V", "VS", "XV"].includes(tipo) ||
+    !Number.isSafeInteger(valvula) ||
+    valvula < 0 ||
+    valvula > 9999 ||
+    !["Aprovado", "Rejeitado"].includes(status)
+  ) {
+    res.status(400).json({ mensagem: "Dados da aprovação inválidos." });
+    return;
+  }
+
+  try {
+    const usuario = await Usuarios.findByPk(id);
+    if (!usuario || !(await verificarSenha(password, usuario.password))) {
+      res.status(401).json({ mensagem: "Login ou senha inválidos." });
+      return;
+    }
+
+    const aprovacao = await Aprovacoes.create({
+      auditor: usuario.nome,
+      equipamento: equipamento.trim(),
+      tipo,
+      valvula,
+      status,
+    });
+
+    res.status(201).json(aprovacao);
+  } catch (error) {
+    console.error("Erro ao registrar aprovação:", error);
+    res.status(500).json({ mensagem: "Erro ao registrar aprovação." });
+  }
+});
 
 router.get("/usuarios", async (_req, res) => {
   try {

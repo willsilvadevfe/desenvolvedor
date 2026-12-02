@@ -68,10 +68,38 @@ ipcMain.handle("usuarios:excluir", (event, id) => {
   return requestBackend(`/usuarios/${id}`, { method: "DELETE" });
 });
 
+ipcMain.handle("aprovacoes:listar", (event) => {
+  assertTrustedSender(event);
+  return requestBackend("/aprovacoes");
+});
+
+ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
+  assertTrustedSender(event);
+
+  if (
+    !aprovacao ||
+    typeof aprovacao.login !== "string" ||
+    typeof aprovacao.password !== "string" ||
+    typeof aprovacao.equipamento !== "string" ||
+    typeof aprovacao.tipo !== "string" ||
+    !Number.isSafeInteger(aprovacao.valvula) ||
+    typeof aprovacao.status !== "string"
+  ) {
+    throw new Error("Dados da aprovação inválidos.");
+  }
+
+  return requestBackend("/aprovacoes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(aprovacao),
+  });
+});
+
 const startBackend = async () => {
   sequelize = require("./backend/config/database");
   const expressApp = require("./backend/app");
   require("./backend/models/usuarios");
+  require("./backend/models/aprovacoes");
 
   await sequelize.authenticate();
   await sequelize.sync();

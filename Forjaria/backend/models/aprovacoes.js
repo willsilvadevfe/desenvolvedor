@@ -18,6 +18,10 @@ const Aprovacoes = sequelize.define("aprovacoes", {
     type: DataTypes.INTEGER,
     allowNull: false,
   },
+  status: {
+    type: DataTypes.STRING(50),
+    allowNull: false,
+  },
 });
 
 module.exports = Aprovacoes;

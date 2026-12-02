@@ -1,9 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import "./CortarHaste.css";
-import { validarCamposIdentificacao } from "./validarCamposIdentificacao";
+import { registrarAprovacao } from "./registrarAprovacao";
 
 function CortarHaste({ onVoltar }) {
-  const [resultado, setResultado] = useState("");
   const formularioRef = useRef(null);
 
   const limitarCasasDecimais = (event) => {
@@ -16,11 +15,14 @@ function CortarHaste({ onVoltar }) {
   };
 
   const handleDecisao = async (decisao) => {
-    if (!(await validarCamposIdentificacao(formularioRef.current))) {
-      return;
+    const registrada = await registrarAprovacao(
+      formularioRef.current,
+      decisao,
+      "14H",
+    );
+    if (registrada) {
+      onVoltar();
     }
-
-    setResultado(`Inspeção ${decisao.toLowerCase()} registrada.`);
   };
 
   return (
@@ -119,24 +121,18 @@ function CortarHaste({ onVoltar }) {
           <textarea name="observacao" rows="4" />
         </label>
 
-        {resultado && (
-          <p className="cortar-haste__result" role="status">
-            {resultado}
-          </p>
-        )}
-
         <div className="cortar-haste__actions">
           <button
             type="button"
             className="cortar-haste__button cortar-haste__button--approve"
-            onClick={() => handleDecisao("Aprovada")}
+            onClick={() => handleDecisao("Aprovado")}
           >
             Aprovar
           </button>
           <button
             type="button"
             className="cortar-haste__button cortar-haste__button--reject"
-            onClick={() => handleDecisao("Rejeitada")}
+            onClick={() => handleDecisao("Rejeitado")}
           >
             Rejeitar
           </button>
