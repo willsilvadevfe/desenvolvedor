@@ -14,5 +14,14 @@ contextBridge.exposeInMainWorld(
       registrar: (aprovacao) =>
         ipcRenderer.invoke("aprovacoes:registrar", aprovacao),
     }),
+    pdf: Object.freeze({
+      obterConfiguracao: () => ipcRenderer.invoke("pdf:configuracao"),
+      selecionarDiretorio: () =>
+        ipcRenderer.invoke("pdf:selecionar-diretorio"),
+      abrirDiretorio: () => ipcRenderer.invoke("pdf:abrir-diretorio"),
+      abrir: (aprovacaoId) => ipcRenderer.invoke("pdf:abrir", aprovacaoId),
+      salvarEImprimir: (dadosPdf) =>
+        ipcRenderer.invoke("pdf:salvar-e-imprimir", dadosPdf),
+    }),
   }),
 );

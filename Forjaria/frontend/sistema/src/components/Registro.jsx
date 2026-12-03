@@ -53,6 +53,18 @@ function Registro({ onVoltar }) {
     };
   }, []);
 
+  const handleAbrirPdf = async (aprovacaoId) => {
+    try {
+      if (!window.electronAPI?.pdf) {
+        throw new Error("A abertura de PDFs está disponível apenas no Electron.");
+      }
+
+      await window.electronAPI.pdf.abrir(aprovacaoId);
+    } catch (error) {
+      setErro(error.message);
+    }
+  };
+
   return (
     <div className="registro">
       <div className="registro__header">
@@ -149,9 +161,14 @@ function Registro({ onVoltar }) {
                       <button
                         type="button"
                         className="registro__pdf-button"
-                        disabled
-                        title="PDF disponível futuramente para peças aprovadas"
-                        aria-label={`PDF da válvula ${aprovacao.valvula} disponível futuramente`}
+                        onClick={() => handleAbrirPdf(aprovacao.id)}
+                        disabled={!aprovacao.pdfDisponivel}
+                        title={
+                          aprovacao.pdfDisponivel
+                            ? "Abrir PDF da aprovação"
+                            : "PDF ainda não salvo neste computador"
+                        }
+                        aria-label={`Abrir PDF da aprovação ${aprovacao.id}`}
                       >
                         <FileText size={17} aria-hidden="true" />
                         <span>PDF</span>

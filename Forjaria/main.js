@@ -1,12 +1,14 @@
 const path = require("node:path");
+const fs = require("node:fs/promises");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 
 let mainWindow;
 let backendServer;
 let backendUrl;
 let sequelize;
 let isQuitting = false;
+let pdfSettingsWriteQueue = Promise.resolve();
 
 const assertTrustedSender = (event) => {
   if (
@@ -31,6 +33,67 @@ const requestBackend = async (endpoint, options) => {
   }
 
   return result;
+};
+
+const getPdfSettingsPath = () =>
+  path.join(app.getPath("userData"), "pdf-settings.json");
+
+const getDefaultPdfDirectory = () =>
+  path.join(app.getPath("documents"), "Forjaria", "Aprovacoes");
+
+const readPdfSettings = async () => {
+  try {
+    const settings = JSON.parse(
+      await fs.readFile(getPdfSettingsPath(), "utf8"),
+    );
+    if (
+      !settings ||
+      typeof settings !== "object" ||
+      typeof settings.directory !== "string" ||
+      !path.isAbsolute(settings.directory) ||
+      (settings.pdfs !== undefined &&
+        (!settings.pdfs ||
+          typeof settings.pdfs !== "object" ||
+          Array.isArray(settings.pdfs)))
+    ) {
+      throw new Error("O arquivo de configurações de PDF possui dados inválidos.");
+    }
+
+    return {
+      directory: settings.directory,
+      pdfs: settings.pdfs || {},
+    };
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return { directory: getDefaultPdfDirectory(), pdfs: {} };
+    }
+    throw new Error(`Não foi possível carregar as configurações de PDF: ${error.message}`);
+  }
+};
+
+const updatePdfSettings = (update) => {
+  const write = pdfSettingsWriteQueue.then(async () => {
+    const currentSettings = await readPdfSettings();
+    const nextSettings = update(currentSettings);
+    const settingsPath = getPdfSettingsPath();
+    const temporaryPath = `${settingsPath}.${process.pid}.tmp`;
+
+    await fs.mkdir(path.dirname(settingsPath), { recursive: true });
+    await fs.writeFile(temporaryPath, JSON.stringify(nextSettings, null, 2));
+    await fs.rename(temporaryPath, settingsPath);
+    return nextSettings;
+  });
+
+  pdfSettingsWriteQueue = write.then(
+    () => undefined,
+    () => undefined,
+  );
+  return write;
+};
+
+const getPdfSettings = async () => {
+  await pdfSettingsWriteQueue;
+  return readPdfSettings();
 };
 
 ipcMain.handle("usuarios:listar", (event) => {
@@ -68,9 +131,16 @@ ipcMain.handle("usuarios:excluir", (event, id) => {
   return requestBackend(`/usuarios/${id}`, { method: "DELETE" });
 });
 
-ipcMain.handle("aprovacoes:listar", (event) => {
+ipcMain.handle("aprovacoes:listar", async (event) => {
   assertTrustedSender(event);
-  return requestBackend("/aprovacoes");
+  const [aprovacoes, settings] = await Promise.all([
+    requestBackend("/aprovacoes"),
+    getPdfSettings(),
+  ]);
+  return aprovacoes.map((aprovacao) => ({
+    ...aprovacao,
+    pdfDisponivel: Boolean(settings.pdfs[String(aprovacao.id)]),
+  }));
 });
 
 ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
@@ -93,6 +163,128 @@ ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(aprovacao),
   });
+});
+
+ipcMain.handle("pdf:configuracao", async (event) => {
+  assertTrustedSender(event);
+  const { directory } = await getPdfSettings();
+  return { directory };
+});
+
+ipcMain.handle("pdf:selecionar-diretorio", async (event) => {
+  assertTrustedSender(event);
+  const settings = await getPdfSettings();
+  const currentPathExists = await fs
+    .stat(settings.directory)
+    .then((stats) => stats.isDirectory())
+    .catch((error) => {
+      if (error.code === "ENOENT") {
+        return false;
+      }
+      throw error;
+    });
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Escolher local para salvar os PDFs",
+    defaultPath: currentPathExists
+      ? settings.directory
+      : app.getPath("documents"),
+    properties: ["openDirectory", "createDirectory"],
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return { canceled: true, directory: settings.directory };
+  }
+
+  const selectedDirectory = result.filePaths[0];
+  const selectedStats = await fs.stat(selectedDirectory);
+  if (!selectedStats.isDirectory()) {
+    throw new Error("O local selecionado não é uma pasta.");
+  }
+
+  const updatedSettings = await updatePdfSettings((current) => ({
+    ...current,
+    directory: selectedDirectory,
+  }));
+  return { canceled: false, directory: updatedSettings.directory };
+});
+
+ipcMain.handle("pdf:abrir-diretorio", async (event) => {
+  assertTrustedSender(event);
+  const { directory } = await getPdfSettings();
+  await fs.mkdir(directory, { recursive: true });
+  const error = await shell.openPath(directory);
+  if (error) {
+    throw new Error(`Não foi possível abrir a pasta: ${error}`);
+  }
+});
+
+ipcMain.handle("pdf:abrir", async (event, aprovacaoId) => {
+  assertTrustedSender(event);
+  if (!Number.isSafeInteger(aprovacaoId) || aprovacaoId < 1) {
+    throw new Error("ID de aprovação inválido.");
+  }
+
+  const settings = await getPdfSettings();
+  const caminhoPdf = settings.pdfs[String(aprovacaoId)];
+  if (typeof caminhoPdf !== "string" || !path.isAbsolute(caminhoPdf)) {
+    throw new Error("Esta aprovação não possui PDF salvo neste computador.");
+  }
+
+  await fs.access(caminhoPdf);
+  const error = await shell.openPath(caminhoPdf);
+  if (error) {
+    throw new Error(`Não foi possível abrir o PDF: ${error}`);
+  }
+});
+
+ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
+  assertTrustedSender(event);
+
+  if (
+    !dadosPdf ||
+    !Number.isSafeInteger(dadosPdf.aprovacaoId) ||
+    dadosPdf.aprovacaoId < 1 ||
+    typeof dadosPdf.nomeArquivo !== "string" ||
+    !/^[a-zA-Z0-9._-]+\.pdf$/i.test(dadosPdf.nomeArquivo)
+  ) {
+    throw new Error("Dados do arquivo PDF inválidos.");
+  }
+
+  const settings = await getPdfSettings();
+  const agora = new Date();
+  const ano = String(agora.getFullYear());
+  const mes = String(agora.getMonth() + 1).padStart(2, "0");
+  const diretorioPdf = path.join(settings.directory, ano, mes);
+  await fs.mkdir(diretorioPdf, { recursive: true });
+
+  const caminhoPdf = path.join(diretorioPdf, dadosPdf.nomeArquivo);
+  const conteudoPdf = await event.sender.printToPDF({
+    printBackground: true,
+    landscape: true,
+    pageSize: "A4",
+    marginsType: 0,
+  });
+  await fs.writeFile(caminhoPdf, conteudoPdf);
+  await updatePdfSettings((current) => ({
+    ...current,
+    pdfs: {
+      ...current.pdfs,
+      [String(dadosPdf.aprovacaoId)]: caminhoPdf,
+    },
+  }));
+
+  const resultadoImpressao = await new Promise((resolve) => {
+    event.sender.print(
+      { silent: false, printBackground: true, landscape: true, pageSize: "A4" },
+      (success, failureReason) => resolve({ success, failureReason }),
+    );
+  });
+
+  return {
+    caminho: caminhoPdf,
+    impresso: resultadoImpressao.success,
+    erroImpressao: resultadoImpressao.failureReason || "",
+  };
 });
 
 const startBackend = async () => {

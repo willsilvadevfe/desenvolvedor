@@ -1,7 +1,12 @@
 import Swal from "sweetalert2";
 import "sweetalert2/dist/sweetalert2.min.css";
 
-export async function registrarAprovacao(formulario, status, equipamentoPadrao) {
+export async function registrarAprovacao(
+  formulario,
+  status,
+  equipamentoPadrao,
+  { mostrarSucesso = true } = {},
+) {
   const tipo = formulario.elements.namedItem("tipo");
   const valvula = formulario.elements.namedItem("valvula");
   const seletorEquipamento =
@@ -45,6 +50,10 @@ export async function registrarAprovacao(formulario, status, equipamentoPadrao) 
   const corDecisao = status === "Aprovado" ? "#15803d" : "#b91c1c";
   const fundoDecisao = status === "Aprovado" ? "#f0fdf4" : "#fef2f2";
   const nomeDecisao = status === "Aprovado" ? "aprovação" : "rejeição";
+  let fecharModalCredenciais;
+  const modalCredenciaisFechado = new Promise((resolve) => {
+    fecharModalCredenciais = resolve;
+  });
   const credenciais = await Swal.fire({
     icon: "question",
     iconColor: corDecisao,
@@ -100,6 +109,7 @@ export async function registrarAprovacao(formulario, status, equipamentoPadrao) 
 
       loginInput?.focus();
     },
+    didClose: () => fecharModalCredenciais(),
     preConfirm: () => {
       const popup = Swal.getPopup();
       const login = popup
@@ -122,17 +132,19 @@ export async function registrarAprovacao(formulario, status, equipamentoPadrao) 
       return { login, password };
     },
   });
+  await modalCredenciaisFechado;
 
   if (!credenciais.isConfirmed) {
     return false;
   }
 
+  let aprovacaoRegistrada;
   try {
     if (!window.electronAPI?.aprovacoes) {
       throw new Error("A API de aprovações não está disponível.");
     }
 
-    await window.electronAPI.aprovacoes.registrar({
+    aprovacaoRegistrada = await window.electronAPI.aprovacoes.registrar({
       ...credenciais.value,
       equipamento,
       tipo: tipo.value,
@@ -154,19 +166,21 @@ export async function registrarAprovacao(formulario, status, equipamentoPadrao) 
     return false;
   }
 
-  await Swal.fire({
-    icon: status === "Aprovado" ? "success" : "warning",
-    iconColor: corDecisao,
-    title: status === "Aprovado" ? "Peça aprovada" : "Peça rejeitada",
-    text:
-      status === "Aprovado"
-        ? "A aprovação foi registrada com sucesso."
-        : "A rejeição foi registrada com sucesso.",
-    confirmButtonText: "OK",
-    confirmButtonColor: corDecisao,
-    background: "#ffffff",
-    color: "#111923",
-    backdrop: "rgba(11, 17, 24, 0.62)",
-  });
-  return true;
+  if (mostrarSucesso) {
+    await Swal.fire({
+      icon: status === "Aprovado" ? "success" : "warning",
+      iconColor: corDecisao,
+      title: status === "Aprovado" ? "Peça aprovada" : "Peça rejeitada",
+      text:
+        status === "Aprovado"
+          ? "A aprovação foi registrada com sucesso."
+          : "A rejeição foi registrada com sucesso.",
+      confirmButtonText: "OK",
+      confirmButtonColor: corDecisao,
+      background: "#ffffff",
+      color: "#111923",
+      backdrop: "rgba(11, 17, 24, 0.62)",
+    });
+  }
+  return aprovacaoRegistrada;
 }

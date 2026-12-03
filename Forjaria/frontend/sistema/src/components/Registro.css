@@ -248,6 +248,23 @@
   pointer-events: none;
 }
 
+.registro__pdf-button:not(:disabled) {
+  border-style: solid;
+  border-color: var(--color-approved-100);
+  color: var(--color-approved-700);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.registro__pdf-button:not(:disabled):hover {
+  background: var(--color-approved-100);
+}
+
+.registro__pdf-button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .registro__empty-inner {
   display: flex;
   flex-direction: column;

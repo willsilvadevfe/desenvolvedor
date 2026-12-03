@@ -11,6 +11,11 @@ function Usuarios({ onSair }) {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
   const [erroFormulario, setErroFormulario] = useState("");
+  const [diretorioPdf, setDiretorioPdf] = useState("");
+  const [carregandoDiretorioPdf, setCarregandoDiretorioPdf] =
+    useState(true);
+  const [alterandoDiretorioPdf, setAlterandoDiretorioPdf] = useState(false);
+  const [erroDiretorioPdf, setErroDiretorioPdf] = useState("");
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -41,11 +46,82 @@ function Usuarios({ onSair }) {
       }
     };
 
+    const carregarConfiguracaoPdf = async () => {
+      try {
+        if (!window.electronAPI?.pdf) {
+          throw new Error("A configuração de PDFs está disponível apenas no Electron.");
+        }
+
+        const configuracao =
+          await window.electronAPI.pdf.obterConfiguracao();
+        if (typeof configuracao.directory !== "string") {
+          throw new Error("O local de salvamento retornado é inválido.");
+        }
+
+        if (componenteAtivo) {
+          setDiretorioPdf(configuracao.directory);
+          setErroDiretorioPdf("");
+        }
+      } catch (error) {
+        if (componenteAtivo) {
+          setErroDiretorioPdf(error.message);
+        }
+      } finally {
+        if (componenteAtivo) {
+          setCarregandoDiretorioPdf(false);
+        }
+      }
+    };
+
     carregarUsuarios();
+    carregarConfiguracaoPdf();
     return () => {
       componenteAtivo = false;
     };
   }, []);
+
+  const handleSelecionarDiretorioPdf = async () => {
+    if (!window.electronAPI?.pdf) {
+      setErroDiretorioPdf(
+        "A configuração de PDFs está disponível apenas no Electron.",
+      );
+      return;
+    }
+
+    setAlterandoDiretorioPdf(true);
+    try {
+      const resultado = await window.electronAPI.pdf.selecionarDiretorio();
+      if (!resultado.canceled) {
+        setDiretorioPdf(resultado.directory);
+        setErroDiretorioPdf("");
+      }
+    } catch (error) {
+      setErroDiretorioPdf(error.message);
+    } finally {
+      setAlterandoDiretorioPdf(false);
+    }
+  };
+
+  const handleAbrirDiretorioPdf = async () => {
+    try {
+      if (!window.electronAPI?.pdf) {
+        throw new Error("A abertura da pasta está disponível apenas no Electron.");
+      }
+
+      await window.electronAPI.pdf.abrirDiretorio();
+    } catch (error) {
+      await Swal.fire({
+        icon: "error",
+        title: "Não foi possível abrir a pasta",
+        text: error.message,
+        confirmButtonText: "OK",
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        confirmButtonColor: "var(--accent-primary)",
+        backdrop: "rgba(11, 17, 24, 0.6)",
+      });
+    }
+  };
 
   const handleCadastrar = async (event) => {
     event.preventDefault();
@@ -195,6 +271,48 @@ function Usuarios({ onSair }) {
           {erroBackend}
         </p>
       )}
+
+      <section
+        className="users__pdf-settings"
+        aria-labelledby="users-pdf-settings-title"
+      >
+        <div className="users__pdf-settings-copy">
+          <h3 id="users-pdf-settings-title">Local de salvamento dos PDFs</h3>
+          <p>As subpastas do ano e do mês são criadas automaticamente.</p>
+        </div>
+        <button
+          type="button"
+          className="users__add"
+          onClick={handleSelecionarDiretorioPdf}
+          disabled={carregandoDiretorioPdf || alterandoDiretorioPdf}
+        >
+          {alterandoDiretorioPdf
+            ? "Selecionando pasta..."
+            : "Alterar local de salvamento"}
+        </button>
+        {erroDiretorioPdf ? (
+          <p className="users__backend-error" role="alert">
+            {erroDiretorioPdf}
+          </p>
+        ) : (
+          <button
+            type="button"
+            className="users__pdf-location"
+            onClick={handleAbrirDiretorioPdf}
+            disabled={carregandoDiretorioPdf || !diretorioPdf}
+            title="Abrir a pasta de salvamento"
+          >
+            <span>
+              {carregandoDiretorioPdf
+                ? "Carregando local..."
+                : `Salvando em: ${diretorioPdf}`}
+            </span>
+            <span className="users__pdf-location-hint">
+              PDFs organizados em subpastas por ano e mês.
+            </span>
+          </button>
+        )}
+      </section>
 
       {mostrarFormulario && (
         <form className="users__form" onSubmit={handleCadastrar}>

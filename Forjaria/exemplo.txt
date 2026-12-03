@@ -1,13 +1,7 @@
-Em Dashboard.jsx, precisamos estilizar os tipos de gráficos, enviando os dados da aprovacoes.js para o dashboard, utilizando estruturas gráficas profissionais:
+Agora vamos criar um PDF para SoldaPorFriccao.jsx quando o usuário clicar em "Aprovar" e todos os campos estiverem preenchidos.
 
-Em "Tipo" vamos utilizar gráfico pizza para mostrar a quantidade de peças de cada tipo diferente, precisamos de 1 gráfico pizza para as peças aprovadas e outra gráfico pizza para as peças rejeitadas.
+Ao clicar em "Aprovar" precisa abrir um modal perguntando se está tudo correta e deseja aprovar a peça, se sim, o sistema roda normalmente, salva no banco de dados, mas agora vamos gerar um PDF, salvar em uma pasta do computador (futuramente preciso alterar o local de salvar o arquivo), e abrir a página de impressão. Preciso utilizar uma estruta padrão da empresa, essa estrutura está em src/pdf/ComponentePdf.jsx e src/pdf/ComponentePdf.css, não altere o CSS, preciso que altere somente os jsx, troque os dados dentro de colchetes para os dados vindo do nosso componente de aprovação 35F.
 
-Colocar 1 card para a quantidade total de aprovacoes (aprovadas e rejeitavas).
-Colocar 1 card para a quantidade de peças aprovadas.
-Colocar 1 card para a quantidade de peças rejeitadas.
-Colocar 1 card para porcentagem % de aprovacoes e rejeicoes.
+------------------------------------------------
 
-Colocar 1 rank de top 3 auditores que mais tem registros no banco de dados (aprovados e rejeitados).
-Colocar 1 gráfico em linhas que contem todos os dias do mês para a quantidade de inspeções feitas.
-
-Faça uma estilização bonita utilizando as cores do projeto, para que seja atraente ao usuário, vamos utilizar a biblioteca chart.js que já está instalado no projeto.
+Por segurança preciso conseguir alterar o local em que o PDF vai ficar salvo no computador, o código precisa criar uma pasta com o ano atual, depois uma pasta com o mês atual e lá dentro colocar o PDF, toda essa identificação preciso ser detectada automaticamente ao salvar a aprovação. Dentro de Usuarios.jsx preciso de um botão para alterar local de salvamento do PDF e um link abaixo mostrando onde está sendo salvo. E no meu Registro.jsx no campo onde tem o ícone do PDF, vire um link com o PDF de aprovação atual.
