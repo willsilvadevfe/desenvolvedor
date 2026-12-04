@@ -1,11 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  Award,
-  CalendarDays,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
 import "./Dashboard.css";
 
 const TIPOS = ["V", "VS", "XV"];
@@ -86,6 +79,49 @@ function Grafico({ tipo, dados, opcoes, rotulo }) {
 function obterContagemPorTipo(registros) {
   return TIPOS.map(
     (tipo) => registros.filter((registro) => registro.tipo === tipo).length,
+  );
+}
+
+function DashboardIcon({ tipo }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {tipo === "approved" && (
+        <>
+          <path d="M6 3.75h8.5L19 8.25V20a1.25 1.25 0 0 1-1.25 1.25h-10A1.75 1.75 0 0 1 6 19.5v-14A1.75 1.75 0 0 1 7.75 3.75Z" />
+          <path d="M14.5 4v4.5H19M9 12h6M9 15h2.5m1.5 2 1.4 1.4L18 15" />
+        </>
+      )}
+      {tipo === "rejected" && (
+        <>
+          <path d="M5 5.5h8l2 2H19v11.75A1.75 1.75 0 0 1 17.25 21h-10A2.25 2.25 0 0 1 5 18.75V5.5Z" />
+          <path d="M9 11h6m-6 3h2" />
+          <circle cx="16.5" cy="16.5" r="3.25" />
+          <path d="m15.4 15.4 2.2 2.2m0-2.2-2.2 2.2" />
+        </>
+      )}
+      {tipo === "ranking" && (
+        <>
+          <path d="M4 20h16M5.5 20v-6h4v6m1-10h4v10m1-5h4v5" />
+          <path d="m7.5 4 .9 1.8 2 .3-1.45 1.4.35 2L7.5 8.6l-1.8.95.35-2L4.6 6.1l2-.3L7.5 4Z" />
+          <path d="m16.5 3 .65 1.3 1.45.2-1.05 1.05.25 1.45-1.3-.7-1.3.7.25-1.45-1.05-1.05 1.45-.2L16.5 3Z" />
+        </>
+      )}
+      {tipo === "timeline" && (
+        <>
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+          <path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M6.5 16l3-3 2.5 2 4-4 2 1" />
+          <circle cx="16" cy="11" r=".7" fill="currentColor" stroke="none" />
+        </>
+      )}
+    </svg>
   );
 }
 
@@ -257,7 +293,7 @@ function Dashboard({ onVoltar }) {
     };
   }, [aprovacoes, anoAtual, mesAtual, quantidadeDiasNoMes]);
 
-  const opcoesPizza = useMemo(
+  const opcoesDistribuicao = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
@@ -428,11 +464,11 @@ function Dashboard({ onVoltar }) {
       </section>
 
       <section className="dashboard__charts" aria-label="Gráficos de inspeção">
-        <article className="dashboard__chart-box">
+        <article className="dashboard__chart-box dashboard__chart-box--approved">
           <div className="dashboard__chart-header">
             <div className="dashboard__chart-heading">
               <span className="dashboard__chart-icon dashboard__chart-icon--approved">
-                <CheckCircle2 size={18} aria-hidden="true" />
+                <DashboardIcon tipo="approved" />
               </span>
               <div>
                 <h3 className="dashboard__chart-title">Tipos aprovados</h3>
@@ -441,7 +477,7 @@ function Dashboard({ onVoltar }) {
                 </p>
               </div>
             </div>
-            <span className="dashboard__chart-tag">Pizza</span>
+            <span className="dashboard__chart-tag">Por tipo</span>
           </div>
           <div className="dashboard__pie-chart">
             {carregando ? (
@@ -454,18 +490,18 @@ function Dashboard({ onVoltar }) {
               <Grafico
                 tipo="pie"
                 dados={dadosTiposAprovados}
-                opcoes={opcoesPizza}
-                rotulo="Gráfico de pizza dos tipos de peças aprovadas"
+                opcoes={opcoesDistribuicao}
+                rotulo="Distribuição dos tipos de peças aprovadas"
               />
             )}
           </div>
         </article>
 
-        <article className="dashboard__chart-box">
+        <article className="dashboard__chart-box dashboard__chart-box--rejected">
           <div className="dashboard__chart-header">
             <div className="dashboard__chart-heading">
               <span className="dashboard__chart-icon dashboard__chart-icon--rejected">
-                <XCircle size={18} aria-hidden="true" />
+                <DashboardIcon tipo="rejected" />
               </span>
               <div>
                 <h3 className="dashboard__chart-title">Tipos rejeitados</h3>
@@ -474,7 +510,7 @@ function Dashboard({ onVoltar }) {
                 </p>
               </div>
             </div>
-            <span className="dashboard__chart-tag">Pizza</span>
+            <span className="dashboard__chart-tag">Por tipo</span>
           </div>
           <div className="dashboard__pie-chart">
             {carregando ? (
@@ -487,8 +523,8 @@ function Dashboard({ onVoltar }) {
               <Grafico
                 tipo="pie"
                 dados={dadosTiposRejeitados}
-                opcoes={opcoesPizza}
-                rotulo="Gráfico de pizza dos tipos de peças rejeitadas"
+                opcoes={opcoesDistribuicao}
+                rotulo="Distribuição dos tipos de peças rejeitadas"
               />
             )}
           </div>
@@ -498,7 +534,7 @@ function Dashboard({ onVoltar }) {
           <div className="dashboard__chart-header">
             <div className="dashboard__chart-heading">
               <span className="dashboard__chart-icon dashboard__chart-icon--ranking">
-                <Award size={18} aria-hidden="true" />
+                <DashboardIcon tipo="ranking" />
               </span>
               <div>
                 <h3 className="dashboard__chart-title">Auditores em destaque</h3>
@@ -551,7 +587,7 @@ function Dashboard({ onVoltar }) {
           <div className="dashboard__chart-header">
             <div className="dashboard__chart-heading">
               <span className="dashboard__chart-icon dashboard__chart-icon--timeline">
-                <Activity size={18} aria-hidden="true" />
+                <DashboardIcon tipo="timeline" />
               </span>
               <div>
                 <h3 className="dashboard__chart-title">
@@ -563,7 +599,6 @@ function Dashboard({ onVoltar }) {
               </div>
             </div>
             <span className="dashboard__chart-tag">
-              <CalendarDays size={13} aria-hidden="true" />
               {quantidadeDiasNoMes} dias
             </span>
           </div>

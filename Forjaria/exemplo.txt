@@ -1,7 +1,6 @@
-Agora vamos criar um PDF para SoldaPorFriccao.jsx quando o usuário clicar em "Aprovar" e todos os campos estiverem preenchidos.
+Nosso SoldaPorFriccao.jsx está pronto, que faça a mesma funcionalidade e estrutura do PDF da página para o componente Forjar.jsx, dentro de src/assets/img estão todas a imagens de todas as máquinas, vamos colocar a img Forjar.png e criar o PDF com a mesma funcionalidade do SoldaPorFriccao.jsx para o Forjar.jsx. Lembrando que para esse equipamento vamos ter diversos inputs preenchidos então temos que garantir que todos sejam inseridos corretamente no campo de "Caracteristicas Avaliadas". Quando o operador adicionar "Medições adicionais" esse label e valor deve ser inseridos no PDF da aprovação, então ajuste para caber tudo.
 
-Ao clicar em "Aprovar" precisa abrir um modal perguntando se está tudo correta e deseja aprovar a peça, se sim, o sistema roda normalmente, salva no banco de dados, mas agora vamos gerar um PDF, salvar em uma pasta do computador (futuramente preciso alterar o local de salvar o arquivo), e abrir a página de impressão. Preciso utilizar uma estruta padrão da empresa, essa estrutura está em src/pdf/ComponentePdf.jsx e src/pdf/ComponentePdf.css, não altere o CSS, preciso que altere somente os jsx, troque os dados dentro de colchetes para os dados vindo do nosso componente de aprovação 35F.
 
-------------------------------------------------
 
-Por segurança preciso conseguir alterar o local em que o PDF vai ficar salvo no computador, o código precisa criar uma pasta com o ano atual, depois uma pasta com o mês atual e lá dentro colocar o PDF, toda essa identificação preciso ser detectada automaticamente ao salvar a aprovação. Dentro de Usuarios.jsx preciso de um botão para alterar local de salvamento do PDF e um link abaixo mostrando onde está sendo salvo. E no meu Registro.jsx no campo onde tem o ícone do PDF, vire um link com o PDF de aprovação atual.
+
+Em Registro.jsx, preciso que a cada 20 aprovações, me de a opção de mudar de página, para o scroll não ficar muito grande. Faça um estilização de cor no Header da tabela e no campo ID, coloque funcionalidade nos botões "Filtrar" e "Exportar"

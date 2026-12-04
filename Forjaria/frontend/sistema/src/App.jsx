@@ -22,7 +22,6 @@ import {
   IconCortarTarugo,
   IconCorteComprimento,
   IconEndireitamentoPrutton,
-  IconEndireitamentoRD6,
   IconPrensa,
   IconQualityShield,
   IconSoldaFriccao,
@@ -83,7 +82,7 @@ const PROCESSOS_INDUSTRIAIS = [
     codigo: "FIP 007",
     categoria: "Operação Endireitar Válvula",
     rota: "/endireitamento-rd6",
-    Icone: IconEndireitamentoRD6,
+    Icone: IconEndireitamentoPrutton,
   },
 ];
 
@@ -247,11 +246,10 @@ function App() {
             <div className="processes-section__header">
               <div>
                 <h2 id="processes-heading" className="processes-section__title">
-                  Setores e Processos Produtivos
+                  Registro de Inspeções no processo produtivo.
                 </h2>
                 <p className="processes-section__subtitle">
-                  Selecione a operação industrial para iniciar a inspeção e
-                  aprovação das peças.
+                  Selecione o equipamento para iniciar a inspeção das peças.
                 </p>
               </div>
               <span className="processes-section__count">
@@ -317,7 +315,7 @@ function App() {
 
                     <div className="process-button__footer">
                       <span className="process-button__action">
-                        Acessar inspeção
+                        Acessar formulário de aprovação
                       </span>
                       <IconArrowRight className="process-button__arrow" />
                     </div>

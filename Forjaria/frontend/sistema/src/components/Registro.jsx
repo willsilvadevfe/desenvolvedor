@@ -3,20 +3,26 @@ import { CircleX, FileText } from "lucide-react";
 import "./Registro.css";
 
 const COLUNAS = [
-  'ID',
-  'Data / Hora',
-  'Auditor',
-  'Equipamento',
-  'Tipo',
-  'Válvula',
-  'Status',
-  'PDF',
+  "ID",
+  "Data / Hora",
+  "Auditor",
+  "Equipamento",
+  "Tipo",
+  "Válvula",
+  "Status",
+  "PDF",
 ];
+
+const APROVACOES_POR_PAGINA = 20;
 
 function Registro({ onVoltar }) {
   const [aprovacoes, setAprovacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [statusFiltro, setStatusFiltro] = useState("");
+  const [paginaAtual, setPaginaAtual] = useState(1);
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -29,7 +35,9 @@ function Registro({ onVoltar }) {
 
         const lista = await window.electronAPI.aprovacoes.listar();
         if (!Array.isArray(lista)) {
-          throw new Error("O backend retornou uma lista de aprovações inválida.");
+          throw new Error(
+            "O backend retornou uma lista de aprovações inválida.",
+          );
         }
 
         if (componenteAtivo) {
@@ -56,13 +64,87 @@ function Registro({ onVoltar }) {
   const handleAbrirPdf = async (aprovacaoId) => {
     try {
       if (!window.electronAPI?.pdf) {
-        throw new Error("A abertura de PDFs está disponível apenas no Electron.");
+        throw new Error(
+          "A abertura de PDFs está disponível apenas no Electron.",
+        );
       }
 
       await window.electronAPI.pdf.abrir(aprovacaoId);
     } catch (error) {
       setErro(error.message);
     }
+  };
+
+  const buscaNormalizada = busca.trim().toLocaleLowerCase("pt-BR");
+  const aprovacoesFiltradas = aprovacoes.filter((aprovacao) => {
+    const correspondeBusca =
+      !buscaNormalizada ||
+      [aprovacao.id, aprovacao.auditor, aprovacao.equipamento].some((valor) =>
+        String(valor ?? "")
+          .toLocaleLowerCase("pt-BR")
+          .includes(buscaNormalizada),
+      );
+    const correspondeStatus =
+      !statusFiltro || aprovacao.status === statusFiltro;
+
+    return correspondeBusca && correspondeStatus;
+  });
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(aprovacoesFiltradas.length / APROVACOES_POR_PAGINA),
+  );
+  const indiceInicial = (paginaAtual - 1) * APROVACOES_POR_PAGINA;
+  const aprovacoesDaPagina = aprovacoesFiltradas.slice(
+    indiceInicial,
+    indiceInicial + APROVACOES_POR_PAGINA,
+  );
+
+  const exportarCSV = () => {
+    try {
+      const escaparCSV = (valor) =>
+        `"${String(valor ?? "").replace(/"/g, '""')}"`;
+      const linhas = [
+        COLUNAS,
+        ...aprovacoesFiltradas.map((aprovacao) => [
+          aprovacao.id,
+          new Date(aprovacao.createdAt).toLocaleString("pt-BR"),
+          aprovacao.auditor,
+          aprovacao.equipamento,
+          aprovacao.tipo,
+          aprovacao.valvula,
+          aprovacao.status,
+          aprovacao.status !== "Aprovado"
+            ? "Não aplicável"
+            : aprovacao.pdfDisponivel
+              ? "Disponível"
+              : "Indisponível",
+        ]),
+      ];
+      const conteudo = `\uFEFF${linhas
+        .map((linha) => linha.map(escaparCSV).join(";"))
+        .join("\r\n")}`;
+      const arquivo = new Blob([conteudo], {
+        type: "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(arquivo);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `registros-aprovacao-${new Date()
+        .toISOString()
+        .slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setErro(`Não foi possível exportar os registros: ${error.message}`);
+    }
+  };
+
+  const limparFiltros = () => {
+    setBusca("");
+    setStatusFiltro("");
+    setPaginaAtual(1);
   };
 
   return (
@@ -75,15 +157,25 @@ function Registro({ onVoltar }) {
             onClick={onVoltar}
             aria-label="Voltar para o início"
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18">
-              <path d="M19 12H5M5 12L11 18M5 12L11 6"
-                stroke="currentColor" strokeWidth="2.2"
-                strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              width="18"
+              height="18"
+            >
+              <path
+                d="M19 12H5M5 12L11 18M5 12L11 6"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             Voltar
           </button>
           <div>
-            <h2 className="registro__title">Registros de Aprovação</h2>
+            <h2 className="registro__title">Registros de Inspeções</h2>
             <p className="registro__subtitle">
               Histórico de aprovações e rejeições registradas.
             </p>
@@ -91,16 +183,54 @@ function Registro({ onVoltar }) {
         </div>
 
         <div className="registro__header-actions">
-          <button type="button" className="registro__btn-secondary" disabled title="Disponível após integração com banco">
-            <svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true">
-              <path d="M3 4h18M7 8h10M11 12h2M13 16h-2M11 20h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <button
+            type="button"
+            className="registro__btn-secondary"
+            onClick={() => setFiltrosAbertos((abertos) => !abertos)}
+            aria-expanded={filtrosAbertos}
+            aria-controls="registro-filtros"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              width="16"
+              height="16"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 4h18M7 8h10M11 12h2M13 16h-2M11 20h2"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
             </svg>
             Filtrar
           </button>
-          <button type="button" className="registro__btn-secondary" disabled title="Disponível após integração com banco">
-            <svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true">
-              <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 10l-4 4-4-4M12 14V4"
-                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <button
+            type="button"
+            className="registro__btn-secondary"
+            onClick={exportarCSV}
+            disabled={carregando || aprovacoesFiltradas.length === 0}
+            title={
+              aprovacoesFiltradas.length > 0
+                ? "Exportar registros filtrados para CSV"
+                : "Não há registros para exportar"
+            }
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              width="16"
+              height="16"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 10l-4 4-4-4M12 14V4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             Exportar
           </button>
@@ -109,6 +239,49 @@ function Registro({ onVoltar }) {
           </span>
         </div>
       </div>
+
+      {filtrosAbertos && (
+        <form
+          id="registro-filtros"
+          className="registro__filters"
+          aria-label="Filtros de aprovações"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <label className="registro__filter-field">
+            <span>Buscar por ID, auditor ou equipamento</span>
+            <input
+              type="search"
+              value={busca}
+              onChange={(event) => {
+                setBusca(event.target.value);
+                setPaginaAtual(1);
+              }}
+              placeholder="Ex.: 123, Maria ou Prensa 1"
+            />
+          </label>
+          <label className="registro__filter-field registro__filter-field--status">
+            <span>Status</span>
+            <select
+              value={statusFiltro}
+              onChange={(event) => {
+                setStatusFiltro(event.target.value);
+                setPaginaAtual(1);
+              }}
+            >
+              <option value="">Todos</option>
+              <option value="Aprovado">Aprovado</option>
+              <option value="Rejeitado">Rejeitado</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="registro__filter-clear"
+            onClick={limparFiltros}
+          >
+            Limpar filtros
+          </button>
+        </form>
+      )}
 
       {erro && (
         <p className="registro__error" role="alert">
@@ -137,10 +310,14 @@ function Registro({ onVoltar }) {
             )}
             {!carregando &&
               !erro &&
-              aprovacoes.map((aprovacao) => (
+              aprovacoesDaPagina.map((aprovacao) => (
                 <tr key={aprovacao.id}>
-                  <td className="registro__id">#{aprovacao.id}</td>
-                  <td>{new Date(aprovacao.createdAt).toLocaleString("pt-BR")}</td>
+                  <td>
+                    <span className="registro__id">#{aprovacao.id}</span>
+                  </td>
+                  <td>
+                    {new Date(aprovacao.createdAt).toLocaleString("pt-BR")}
+                  </td>
                   <td>{aprovacao.auditor}</td>
                   <td>{aprovacao.equipamento}</td>
                   <td>{aprovacao.tipo}</td>
@@ -186,10 +363,12 @@ function Registro({ onVoltar }) {
                   </td>
                 </tr>
               ))}
-            {!carregando && !erro && aprovacoes.length === 0 && (
+            {!carregando && !erro && aprovacoesFiltradas.length === 0 && (
               <tr>
                 <td colSpan={COLUNAS.length} className="registro__empty">
-                  Nenhum registro encontrado.
+                  {aprovacoes.length === 0
+                    ? "Nenhum registro encontrado."
+                    : "Nenhuma aprovação corresponde aos filtros."}
                 </td>
               </tr>
             )}
@@ -199,12 +378,33 @@ function Registro({ onVoltar }) {
 
       <div className="registro__pagination">
         <span className="registro__pagination-info">
-          {aprovacoes.length} registros encontrados
+          {aprovacoesFiltradas.length === 0
+            ? "0 registros"
+            : `Exibindo ${indiceInicial + 1}–${Math.min(
+                indiceInicial + APROVACOES_POR_PAGINA,
+                aprovacoesFiltradas.length,
+              )} de ${aprovacoesFiltradas.length} registros`}
         </span>
         <div className="registro__pagination-controls">
-          <button type="button" className="registro__page-btn" disabled>‹ Anterior</button>
-          <span className="registro__page-current">Página 1</span>
-          <button type="button" className="registro__page-btn" disabled>Próxima ›</button>
+          <button
+            type="button"
+            className="registro__page-btn"
+            onClick={() => setPaginaAtual((pagina) => pagina - 1)}
+            disabled={paginaAtual <= 1 || carregando}
+          >
+            ‹ Anterior
+          </button>
+          <span className="registro__page-current" aria-live="polite">
+            Página {paginaAtual} de {totalPaginas}
+          </span>
+          <button
+            type="button"
+            className="registro__page-btn"
+            onClick={() => setPaginaAtual((pagina) => pagina + 1)}
+            disabled={paginaAtual >= totalPaginas || carregando}
+          >
+            Próxima ›
+          </button>
         </div>
       </div>
     </div>

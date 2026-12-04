@@ -90,9 +90,88 @@
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.registro__btn-secondary:hover:not(:disabled) {
+  color: var(--color-cobalt-700);
+  border-color: var(--color-cobalt-100);
+  background: var(--color-cobalt-50);
+}
+
+.registro__btn-secondary:disabled {
   cursor: not-allowed;
   opacity: 0.5;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.registro__filters {
+  display: flex;
+  align-items: end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.registro__filter-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: min(100%, 280px);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.registro__filter-field input,
+.registro__filter-field select {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.registro__filter-field input:focus,
+.registro__filter-field select:focus {
+  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.registro__filter-field--status {
+  min-width: 180px;
+}
+
+.registro__filter-clear {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.registro__filter-clear:hover {
+  color: var(--color-cobalt-700);
+  border-color: var(--color-cobalt-100);
+  background: var(--color-cobalt-50);
 }
 
 .registro__badge {
@@ -156,9 +235,9 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-secondary);
-  background: var(--color-steel-100);
-  border-bottom: 1px solid var(--border-subtle);
+  color: #fff;
+  background: var(--color-cobalt-700);
+  border-bottom: 1px solid var(--color-cobalt-700);
   user-select: none;
   position: sticky;
   top: 0;
@@ -180,10 +259,18 @@
   text-align: center;
 }
 
-.registro__table td.registro__id {
-  color: var(--text-muted);
+.registro__id {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-cobalt-100);
+  border-radius: var(--radius-md);
+  background: var(--color-cobalt-50);
+  color: var(--color-cobalt-700);
+  font-size: var(--text-xs);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
 
 .registro__status {
@@ -317,6 +404,20 @@
   background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.registro__page-btn:hover:not(:disabled) {
+  color: var(--color-cobalt-700);
+  border-color: var(--color-cobalt-100);
+  background: var(--color-cobalt-50);
+}
+
+.registro__page-btn:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
