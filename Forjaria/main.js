@@ -1,5 +1,7 @@
 const path = require("node:path");
 const fs = require("node:fs/promises");
+const { spawn } = require("node:child_process");
+const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 
@@ -40,6 +42,116 @@ const getPdfSettingsPath = () =>
 
 const getDefaultPdfDirectory = () =>
   path.join(app.getPath("documents"), "Forjaria", "Aprovacoes");
+
+const getPgDumpExecutable = async () => {
+  if (process.env.PG_DUMP_PATH) {
+    await fs.access(process.env.PG_DUMP_PATH);
+    return process.env.PG_DUMP_PATH;
+  }
+
+  if (process.platform === "win32") {
+    const roots = [
+      ...new Set(
+        [
+          process.env.ProgramW6432,
+          process.env.ProgramFiles,
+          process.env["ProgramFiles(x86)"],
+        ]
+          .filter(Boolean)
+          .map((directory) => path.join(directory, "PostgreSQL")),
+      ),
+    ];
+
+    for (const root of roots) {
+      let installations;
+      try {
+        installations = await fs.readdir(root, { withFileTypes: true });
+      } catch (error) {
+        if (error.code === "ENOENT") {
+          continue;
+        }
+        throw error;
+      }
+
+      const versions = installations
+        .filter((installation) => installation.isDirectory())
+        .sort((left, right) =>
+          right.name.localeCompare(left.name, undefined, { numeric: true }),
+        );
+
+      for (const version of versions) {
+        const executable = path.join(root, version.name, "bin", "pg_dump.exe");
+        try {
+          await fs.access(executable);
+          return executable;
+        } catch (error) {
+          if (error.code !== "ENOENT") {
+            throw error;
+          }
+        }
+      }
+    }
+  }
+
+  return process.platform === "win32" ? "pg_dump.exe" : "pg_dump";
+};
+
+const executePgDump = (executable, temporaryPath) =>
+  new Promise((resolve, reject) => {
+    const pgDumpProcess = spawn(
+      executable,
+      [
+        "--host",
+        process.env.DB_HOST || "127.0.0.1",
+        "--port",
+        process.env.DB_PORT || "5432",
+        "--username",
+        process.env.DB_USER || "postgres",
+        "--dbname",
+        process.env.DB_NAME || "usuarios",
+        "--format=plain",
+        "--no-owner",
+        "--no-privileges",
+        "--no-password",
+        "--file",
+        temporaryPath,
+      ],
+      {
+        env: { ...process.env, PGPASSWORD: process.env.DB_PASSWORD },
+        stdio: ["ignore", "ignore", "pipe"],
+        windowsHide: true,
+      },
+    );
+    let errorOutput = "";
+
+    pgDumpProcess.stderr.setEncoding("utf8");
+    pgDumpProcess.stderr.on("data", (chunk) => {
+      errorOutput = `${errorOutput}${chunk}`.slice(-4000);
+    });
+    pgDumpProcess.once("error", (error) => {
+      if (error.code === "ENOENT") {
+        reject(
+          new Error(
+            "pg_dump não foi encontrado. Instale as ferramentas do PostgreSQL ou configure PG_DUMP_PATH.",
+          ),
+        );
+        return;
+      }
+      reject(error);
+    });
+    pgDumpProcess.once("close", (code, signal) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      reject(
+        new Error(
+          errorOutput.trim() ||
+            `pg_dump encerrou sem criar o backup (código ${code ?? signal}).`,
+        ),
+      );
+    });
+  });
 
 const readPdfSettings = async () => {
   try {
@@ -163,6 +275,45 @@ ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(aprovacao),
   });
+});
+
+ipcMain.handle("banco:criar-backup", async (event) => {
+  assertTrustedSender(event);
+
+  if (process.env.DB_PASSWORD === undefined) {
+    throw new Error("A variável DB_PASSWORD não está configurada.");
+  }
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: "Salvar backup do banco de dados",
+    defaultPath: path.join(
+      app.getPath("documents"),
+      `forjaria-backup-${timestamp}.sql`,
+    ),
+    filters: [{ name: "Backup SQL", extensions: ["sql"] }],
+  });
+
+  if (result.canceled || !result.filePath) {
+    return { canceled: true };
+  }
+
+  const executable = await getPgDumpExecutable();
+  const temporaryPath = `${result.filePath}.${process.pid}.${randomUUID()}.tmp`;
+
+  try {
+    await executePgDump(executable, temporaryPath);
+    await fs.rename(temporaryPath, result.filePath);
+  } catch (error) {
+    try {
+      await fs.rm(temporaryPath, { force: true });
+    } catch (cleanupError) {
+      console.error("Não foi possível remover o backup temporário:", cleanupError);
+    }
+    throw new Error(`Não foi possível criar o backup: ${error.message}`);
+  }
+
+  return { canceled: false, filePath: result.filePath };
 });
 
 ipcMain.handle("pdf:configuracao", async (event) => {

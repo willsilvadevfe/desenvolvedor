@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CircleX, FileText } from "lucide-react";
+import { CircleX, Download, FileText } from "lucide-react";
+import Swal from "sweetalert2";
 import "./Registro.css";
 
 const COLUNAS = [
@@ -18,6 +19,7 @@ const APROVACOES_POR_PAGINA = 20;
 function Registro({ onVoltar }) {
   const [aprovacoes, setAprovacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [backupEmAndamento, setBackupEmAndamento] = useState(false);
   const [erro, setErro] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [busca, setBusca] = useState("");
@@ -72,6 +74,135 @@ function Registro({ onVoltar }) {
       await window.electronAPI.pdf.abrir(aprovacaoId);
     } catch (error) {
       setErro(error.message);
+    }
+  };
+
+  const handleCriarBackup = async () => {
+    setBackupEmAndamento(true);
+    try {
+      if (!window.electronAPI?.banco?.criarBackup) {
+        throw new Error("O backup do banco está disponível apenas no Electron.");
+      }
+
+      const resultado = await window.electronAPI.banco.criarBackup();
+      if (resultado?.canceled) {
+        return;
+      }
+      if (!resultado || typeof resultado.filePath !== "string") {
+        throw new Error("O backup não retornou o caminho do arquivo.");
+      }
+
+      await Swal.fire({
+        icon: "success",
+        iconHtml:
+          '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><path d="m14 33 12 12 25-27" fill="none" stroke="#4ade80" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" /></svg>',
+        iconColor: "#4ade80",
+        title: "Backup concluído",
+        text: `Arquivo salvo em: ${resultado.filePath}`,
+        confirmButtonText: "OK",
+        confirmButtonColor: "#15803d",
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        backdrop: "rgba(11, 17, 24, 0.62)",
+        width: "min(92vw, 36rem)",
+        didOpen: (popup) => {
+          Object.assign(popup.style, {
+            background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
+            border: "1px solid rgba(74, 222, 128, 0.35)",
+            borderRadius: "24px",
+            boxShadow:
+              "0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px rgba(34, 197, 94, 0.18)",
+            padding: "2rem",
+          });
+          popup.style.setProperty("--swal2-background", "#1d2935");
+          Object.assign(popup.querySelector(".swal2-title").style, {
+            color: "#f8fafc",
+            fontSize: "1.65rem",
+            fontWeight: "750",
+            letterSpacing: "-0.03em",
+          });
+          Object.assign(popup.querySelector(".swal2-html-container").style, {
+            color: "#cbd5e1",
+            fontSize: "1rem",
+            lineHeight: "1.7",
+            overflowWrap: "anywhere",
+          });
+          Object.assign(popup.querySelector(".swal2-icon").style, {
+            animation: "none",
+            background: "transparent",
+            border: "0",
+            filter: "drop-shadow(0 0 16px rgba(34, 197, 94, 0.28))",
+            height: "5em",
+            width: "5em",
+          });
+          Object.assign(popup.querySelector(".swal2-confirm").style, {
+            background: "linear-gradient(135deg, #4ade80 0%, #15803d 100%)",
+            border: "0",
+            borderRadius: "999px",
+            boxShadow: "0 8px 22px rgba(21, 128, 61, 0.3)",
+            fontWeight: "750",
+            padding: "0.8rem 1.7rem",
+          });
+          popup.parentElement.style.backdropFilter = "blur(7px)";
+        },
+      });
+    } catch (error) {
+      await Swal.fire({
+        icon: "error",
+        iconHtml:
+          '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><circle cx="32" cy="32" r="23" fill="none" stroke="#fb7185" stroke-width="5" /><path d="m23 23 18 18m0-18L23 41" fill="none" stroke="#fb7185" stroke-linecap="round" stroke-width="5" /></svg>',
+        iconColor: "#fb7185",
+        title: "Falha no backup",
+        text: error.message,
+        confirmButtonText: "Entendi",
+        confirmButtonColor: "#c2410c",
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        backdrop: "rgba(11, 17, 24, 0.62)",
+        width: "min(92vw, 36rem)",
+        didOpen: (popup) => {
+          Object.assign(popup.style, {
+            background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
+            border: "1px solid rgba(251, 113, 133, 0.4)",
+            borderRadius: "24px",
+            boxShadow:
+              "0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px rgba(225, 29, 72, 0.2)",
+            padding: "2rem",
+          });
+          popup.style.setProperty("--swal2-background", "#1d2935");
+          Object.assign(popup.querySelector(".swal2-title").style, {
+            color: "#f8fafc",
+            fontSize: "1.65rem",
+            fontWeight: "700",
+            letterSpacing: "-0.03em",
+          });
+          Object.assign(popup.querySelector(".swal2-html-container").style, {
+            color: "#cbd5e1",
+            fontSize: "1rem",
+            lineHeight: "1.7",
+            overflowWrap: "anywhere",
+          });
+          Object.assign(popup.querySelector(".swal2-icon").style, {
+            animation: "none",
+            background: "transparent",
+            border: "0",
+            filter: "drop-shadow(0 0 16px rgba(225, 29, 72, 0.3))",
+            height: "5em",
+            width: "5em",
+          });
+          Object.assign(popup.querySelector(".swal2-confirm").style, {
+            background: "linear-gradient(135deg, #fb7185 0%, #be123c 100%)",
+            border: "0",
+            borderRadius: "999px",
+            boxShadow: "0 8px 22px rgba(190, 18, 60, 0.3)",
+            fontWeight: "750",
+            padding: "0.8rem 1.7rem",
+          });
+          popup.parentElement.style.backdropFilter = "blur(7px)";
+        },
+      });
+    } finally {
+      setBackupEmAndamento(false);
     }
   };
 
@@ -233,6 +364,16 @@ function Registro({ onVoltar }) {
               />
             </svg>
             Exportar
+          </button>
+          <button
+            type="button"
+            className="registro__btn-secondary"
+            onClick={handleCriarBackup}
+            disabled={backupEmAndamento}
+            title="Salvar uma cópia completa do banco de dados"
+          >
+            <Download size={16} aria-hidden="true" />
+            {backupEmAndamento ? "Criando backup..." : "Backup do banco"}
           </button>
           <span className="registro__badge">
             {carregando ? "Carregando..." : `${aprovacoes.length} registros`}
