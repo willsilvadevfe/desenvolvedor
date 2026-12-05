@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import "./CortarHaste.css";
-import { registrarAprovacao } from "./registrarAprovacao";
+import {
+  mostrarAlertaPdf,
+  registrarAprovacao,
+} from "./registrarAprovacao";
 import ComponentePdf from "../pdf/ComponentePdf";
 
 function CortarTarugo({ onVoltar }) {
@@ -33,6 +36,7 @@ function CortarTarugo({ onVoltar }) {
       });
       const confirmacao = await Swal.fire({
         icon: "question",
+        iconColor: "#4ade80",
         title: "Confirmar aprovação",
         text: "Está tudo correto e deseja aprovar a peça?",
         showCancelButton: true,
@@ -44,6 +48,49 @@ function CortarTarugo({ onVoltar }) {
         background: "#ffffff",
         color: "#111923",
         backdrop: "rgba(11, 17, 24, 0.68)",
+        didOpen: (popup) => {
+          Object.assign(popup.style, {
+            background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
+            border: "1px solid rgba(74, 222, 128, 0.35)",
+            borderRadius: "24px",
+            boxShadow:
+              "0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px rgba(34, 197, 94, 0.14)",
+            padding: "2rem",
+          });
+          popup.style.setProperty("--swal2-background", "#1d2935");
+          Object.assign(popup.querySelector(".swal2-title").style, {
+            color: "#f8fafc",
+            fontSize: "1.65rem",
+            fontWeight: "800",
+            letterSpacing: "-0.03em",
+          });
+          Object.assign(popup.querySelector(".swal2-html-container").style, {
+            color: "#cbd5e1",
+            fontSize: "1rem",
+            lineHeight: "1.6",
+          });
+          Object.assign(popup.querySelector(".swal2-icon").style, {
+            borderColor: "rgba(74, 222, 128, 0.45)",
+            filter: "drop-shadow(0 0 16px rgba(34, 197, 94, 0.35))",
+          });
+          Object.assign(popup.querySelector(".swal2-confirm").style, {
+            background: "linear-gradient(135deg, #4ade80 0%, #15803d 100%)",
+            border: "0",
+            borderRadius: "999px",
+            boxShadow: "0 8px 22px rgba(21, 128, 61, 0.3)",
+            fontWeight: "750",
+            padding: "0.8rem 1.5rem",
+          });
+          Object.assign(popup.querySelector(".swal2-cancel").style, {
+            background: "linear-gradient(135deg, #334155 0%, #1e293b 100%)",
+            border: "1px solid rgba(148, 163, 184, 0.25)",
+            borderRadius: "999px",
+            color: "#e2e8f0",
+            fontWeight: "650",
+            padding: "0.8rem 1.5rem",
+          });
+          popup.parentElement.style.backdropFilter = "blur(7px)";
+        },
         didClose: () => fecharModalConfirmacao(),
       });
       await modalConfirmacaoFechado;
@@ -104,30 +151,22 @@ function CortarTarugo({ onVoltar }) {
             ? `O PDF foi salvo em ${resultado.caminho} e a impressão foi concluída.`
             : `O PDF foi salvo em ${resultado.caminho}. A impressão foi cancelada ou não foi concluída.`;
 
-        await Swal.fire({
+        await mostrarAlertaPdf({
           icon: resultado.erroImpressao ? "warning" : "success",
           title: resultado.erroImpressao
             ? "PDF salvo; impressão indisponível"
             : "PDF gerado",
           text: mensagemImpressao,
-          confirmButtonText: "OK",
           confirmButtonColor: resultado.erroImpressao ? "#c2410c" : "#15803d",
-          background: "#ffffff",
-          color: "#111923",
-          backdrop: "rgba(11, 17, 24, 0.62)",
         });
       } catch (error) {
         geracaoIniciadaRef.current = false;
         setErroPdf(error.message);
-        await Swal.fire({
+        await mostrarAlertaPdf({
           icon: "error",
           title: "A aprovação foi registrada, mas o PDF falhou",
           text: error.message,
-          confirmButtonText: "OK",
           confirmButtonColor: "#c2410c",
-          background: "#ffffff",
-          color: "#111923",
-          backdrop: "rgba(11, 17, 24, 0.62)",
         });
       }
     };

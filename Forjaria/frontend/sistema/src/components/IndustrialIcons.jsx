@@ -263,100 +263,150 @@ export function IconCortarHaste({ className = "" }) {
    ───────────────────────────────────────────────────────────── */
 export function IconCortarTarugo({ className = "" }) {
   return (
-    <svg {...svg48} className={className}>
+    <svg {...svg48} className={`${className} ct-icon`}>
+      <style>{`
+        .ct-icon .ct-box { transform-box: fill-box; transform-origin: center; }
+
+        .ct-icon .ct-blade { animation: ct-blade 3s ease-in-out infinite; }
+        .ct-icon .ct-left  { animation: ct-left 3s ease-in-out infinite; }
+        .ct-icon .ct-right { animation: ct-right 3s ease-in-out infinite; }
+        .ct-icon .ct-kerf  { transform-origin: 50% 0; animation: ct-kerf 3s ease-in-out infinite; }
+        .ct-icon .ct-spark { animation: ct-spark 3s linear infinite; }
+
+        /* Guilhotina: espera, desce rápido, segura e sobe */
+        @keyframes ct-blade {
+          0%, 10% { transform: translateY(-12px); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+          42%     { transform: translateY(12px); }
+          52%     { transform: translateY(12px); animation-timing-function: ease-out; }
+          80%, 100% { transform: translateY(-12px); }
+        }
+
+        /* Tarugo inteiro -> cortado (abre) -> nova barra avança e se junta */
+        @keyframes ct-left {
+          0%, 30% { transform: translateX(2px); }
+          45%     { transform: translateX(0); }
+          55%, 88% { transform: translateX(-1.5px); }
+          98%, 100% { transform: translateX(2px); }
+        }
+        @keyframes ct-right {
+          0%, 30% { transform: translateX(-2px); }
+          45%     { transform: translateX(0); }
+          55%, 88% { transform: translateX(1.5px); }
+          98%, 100% { transform: translateX(-2px); }
+        }
+
+        /* Risco do corte acompanhando a lâmina */
+        @keyframes ct-kerf {
+          0%, 27% { opacity: 0; transform: scaleY(0); }
+          40%     { opacity: 1; transform: scaleY(1); }
+          55%     { opacity: 1; transform: scaleY(1); }
+          70%, 100% { opacity: 0; transform: scaleY(1); }
+        }
+
+        /* Faíscas na hora do corte */
+        @keyframes ct-spark {
+          0%, 27% { opacity: 0; transform: scale(0.6); }
+          32% { opacity: 1; transform: scale(1); }
+          38% { opacity: 0.3; transform: scale(1.15); }
+          44% { opacity: 1; transform: scale(0.95); }
+          50% { opacity: 0.3; transform: scale(1.15); }
+          58%, 100% { opacity: 0; transform: scale(0.6); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .ct-icon .ct-blade, .ct-icon .ct-left, .ct-icon .ct-right,
+          .ct-icon .ct-kerf, .ct-icon .ct-spark { animation: none; }
+          .ct-icon .ct-blade { transform: translateY(-12px); }
+          .ct-icon .ct-kerf, .ct-icon .ct-spark { opacity: 0; }
+        }
+      `}</style>
+
       {/* Tarugo esquerdo — vista isométrica */}
-      <path
-        d="M5 18L11 13H22V35H5V18Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        fill="currentColor"
-        fillOpacity="0.07"
-      />
-      <path
-        d="M11 13L11 35"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeDasharray="2 2"
-      />
+      <g className="ct-left">
+        <path
+          d="M5 18L11 13H22V35H5V18Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          fill="currentColor"
+          fillOpacity="0.07"
+        />
+        <path
+          d="M11 13L11 35"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeDasharray="2 2"
+        />
+      </g>
+
       {/* Tarugo direito */}
-      <path
-        d="M26 13H38L43 18V35H26V13Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        fill="currentColor"
-        fillOpacity="0.07"
-      />
-      {/* Disco de corte abrasivo */}
-      <circle
-        cx="24"
-        cy="10"
-        r="8"
-        stroke="var(--accent-primary)"
-        strokeWidth="2.2"
-        fill="var(--accent-primary)"
-        fillOpacity="0.08"
-      />
-      <circle cx="24" cy="10" r="2" fill="var(--accent-primary)" />
-      {/* Ranhuras do disco */}
+      <g className="ct-right">
+        <path
+          d="M26 13H38L43 18V35H26V13Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          fill="currentColor"
+          fillOpacity="0.07"
+        />
+      </g>
+
+      {/* Risco do corte */}
       <line
+        className="ct-kerf"
         x1="24"
-        y1="2"
+        y1="13"
         x2="24"
-        y2="6"
+        y2="35"
         stroke="var(--accent-primary)"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <line
-        x1="24"
-        y1="14"
-        x2="24"
-        y2="18"
-        stroke="var(--accent-primary)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <line
-        x1="16"
-        y1="10"
-        x2="20"
-        y2="10"
-        stroke="var(--accent-primary)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <line
-        x1="28"
-        y1="10"
-        x2="32"
-        y2="10"
-        stroke="var(--accent-primary)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      {/* Linha de corte descendente */}
-      <line
-        x1="24"
-        y1="18"
-        x2="24"
-        y2="38"
-        stroke="var(--accent-primary)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
+
       {/* Faíscas na zona de contato */}
       <path
+        className="ct-box ct-spark"
         d="M20 24L17 28M28 24L31 28M22 26L19 32M26 26L29 32"
         stroke="var(--accent-primary)"
         strokeWidth="1.6"
         strokeLinecap="round"
+        fill="none"
       />
+
+      {/* Guilhotina (porta-lâmina + lâmina com fio em V) */}
+      <g className="ct-blade">
+        <rect
+          x="18"
+          y="-4"
+          width="12"
+          height="4"
+          rx="1"
+          stroke="var(--accent-primary)"
+          strokeWidth="2"
+          fill="var(--accent-primary)"
+          fillOpacity="0.25"
+        />
+        <path
+          d="M21 0H27V19L24 24L21 19Z"
+          stroke="var(--accent-primary)"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+          fill="var(--accent-primary)"
+          fillOpacity="0.12"
+        />
+        <line
+          x1="24"
+          y1="3"
+          x2="24"
+          y2="17"
+          stroke="var(--accent-primary)"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </g>
     </svg>
   );
 }
-
 /* ─────────────────────────────────────────────────────────────
    Prensa
    Pistão hidráulico descendo sobre peça aquecida em matriz
@@ -635,7 +685,94 @@ export function IconPrensa({ className = "" }) {
    ───────────────────────────────────────────────────────────── */
 export function IconCorteComprimento({ className = "" }) {
   return (
-    <svg {...svg48} className={className}>
+    <svg {...svg48} className={`${className} cc-icon`}>
+      <style>{`
+        .cc-icon .cc-box { transform-box: fill-box; transform-origin: center; }
+
+        .cc-icon .cc-feed   { animation: cc-feed 4s ease-in-out infinite; }
+        .cc-icon .cc-bridge { animation: cc-bridge 4s linear infinite; }
+        .cc-icon .cc-frag   { animation: cc-frag 4s ease-in infinite; }
+        .cc-icon .cc-saw    { animation: cc-saw 4s ease-in-out infinite; }
+        .cc-icon .cc-spin   { animation: cc-spin 0.4s linear infinite; }
+        .cc-icon .cc-kerf   { transform-origin: 50% 0; animation: cc-kerf 4s ease-in-out infinite; }
+        .cc-icon .cc-spark  { animation: cc-spark 4s linear infinite; }
+        .cc-icon .cc-cota   { animation: cc-cota 4s ease-in-out infinite; }
+        .cc-icon .cc-mark   { animation: cc-mark 4s ease-in-out infinite; }
+
+        /* A barra chega da esquerda, para na medida e sai padronizada */
+        @keyframes cc-feed {
+          0%   { opacity: 0; transform: translateX(-16px); }
+          22%  { opacity: 1; transform: translateX(0); }
+          86%  { opacity: 1; transform: translateX(0); }
+          96%, 100% { opacity: 0; transform: translateX(6px); }
+        }
+
+        /* Trecho de ligação entre a peça e a sobra, some quando a serra corta */
+        @keyframes cc-bridge {
+          0%, 44% { opacity: 1; }
+          48%, 100% { opacity: 0; }
+        }
+
+        /* Sobra cortada se afasta e cai */
+        @keyframes cc-frag {
+          0%, 48% { opacity: 1; transform: translate(0, 0); }
+          58%     { opacity: 1; transform: translate(3px, 2px); }
+          72%, 100% { opacity: 0; transform: translate(6px, 9px); }
+        }
+
+        /* Serra: espera no alto, desce, corta, segura e sobe */
+        @keyframes cc-saw {
+          0%, 26% { transform: translateY(0); }
+          46%     { transform: translateY(9px); }
+          50%     { transform: translateY(9px); }
+          66%, 100% { transform: translateY(0); }
+        }
+        @keyframes cc-spin {
+          to { transform: rotate(360deg); }
+        }
+
+        /* Risco do corte acompanhando a serra */
+        @keyframes cc-kerf {
+          0%, 30% { opacity: 0; transform: scaleY(0); }
+          46%     { opacity: 1; transform: scaleY(1); }
+          52%     { opacity: 1; transform: scaleY(1); }
+          64%, 100% { opacity: 0; transform: scaleY(1); }
+        }
+
+        /* Faíscas durante o corte */
+        @keyframes cc-spark {
+          0%, 34% { opacity: 0; transform: scale(0.6); }
+          38% { opacity: 1; transform: scale(1); }
+          42% { opacity: 0.3; transform: scale(1.15); }
+          46% { opacity: 1; transform: scale(0.95); }
+          50% { opacity: 0.3; transform: scale(1.15); }
+          56%, 100% { opacity: 0; transform: scale(0.6); }
+        }
+
+        /* Cota aparece confirmando o comprimento padronizado */
+        @keyframes cc-cota {
+          0%, 52% { opacity: 0; }
+          62%, 86% { opacity: 1; }
+          94%, 100% { opacity: 0; }
+        }
+
+        /* Indicador de corte pulsa durante o corte */
+        @keyframes cc-mark {
+          0%, 28% { opacity: 0.35; }
+          46%, 52% { opacity: 1; }
+          66%, 100% { opacity: 0.35; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .cc-icon .cc-feed, .cc-icon .cc-bridge, .cc-icon .cc-frag,
+          .cc-icon .cc-saw, .cc-icon .cc-spin, .cc-icon .cc-kerf,
+          .cc-icon .cc-spark, .cc-icon .cc-cota, .cc-icon .cc-mark { animation: none; }
+          .cc-icon .cc-bridge, .cc-icon .cc-saw,
+          .cc-icon .cc-kerf, .cc-icon .cc-spark { opacity: 0; }
+          .cc-icon .cc-mark { opacity: 1; }
+        }
+      `}</style>
+
       {/* Régua de medição superior */}
       <rect
         x="5"
@@ -689,59 +826,120 @@ export function IconCorteComprimento({ className = "" }) {
         stroke="currentColor"
         strokeWidth="1.5"
       />
-      {/* Barra principal sendo cortada */}
-      <rect
-        x="5"
-        y="19"
-        width="22"
-        height="11"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="currentColor"
-        fillOpacity="0.07"
-      />
-      {/* Detalhe de seção transversal */}
-      <rect
-        x="5"
-        y="22"
-        width="22"
-        height="5"
-        rx="1"
-        fill="currentColor"
-        fillOpacity="0.1"
-      />
-      {/* Fragmento cortado */}
-      <rect
-        x="30"
-        y="19"
-        width="13"
-        height="11"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeDasharray="3 2"
-        fill="currentColor"
-        fillOpacity="0.04"
-      />
-      {/* Lâmina de corte de precisão */}
+
+      {/* Barra que chega (peça + sobra) */}
+      <g className="cc-feed">
+        {/* Peça principal */}
+        <rect
+          x="5"
+          y="19"
+          width="22"
+          height="11"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="currentColor"
+          fillOpacity="0.07"
+        />
+        {/* Detalhe de seção transversal */}
+        <rect
+          x="5"
+          y="22"
+          width="22"
+          height="5"
+          rx="1"
+          fill="currentColor"
+          fillOpacity="0.1"
+        />
+        {/* Ligação ainda não cortada */}
+        <g className="cc-bridge">
+          <path
+            d="M27 19H30M27 30H30"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </g>
+        {/* Sobra que será cortada */}
+        <g className="cc-frag">
+          <rect
+            x="30"
+            y="19"
+            width="13"
+            height="11"
+            rx="1.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="3 2"
+            fill="currentColor"
+            fillOpacity="0.04"
+          />
+        </g>
+      </g>
+
+      {/* Risco do corte */}
       <line
+        className="cc-kerf"
         x1="27.5"
-        y1="13"
+        y1="19"
         x2="27.5"
-        y2="38"
+        y2="30"
         stroke="var(--accent-primary)"
-        strokeWidth="3"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
-      {/* Triangulo indicador de corte */}
-      <path d="M24 36L27.5 42L31 36Z" fill="var(--accent-primary)" />
+
+      {/* Faíscas do corte */}
+      <path
+        className="cc-box cc-spark"
+        d="M30.5 31.5L33.5 34.5M24.5 31.5L25 34.5M27.5 32.5V36"
+        stroke="var(--accent-primary)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+
+      {/* Serra circular de corte */}
+      <g className="cc-saw">
+        <g className="cc-box cc-spin">
+          <circle
+            cx="27.5"
+            cy="15.5"
+            r="4"
+            stroke="var(--accent-primary)"
+            strokeWidth="2"
+            fill="var(--accent-primary)"
+            fillOpacity="0.12"
+          />
+          {/* Dentes da serra */}
+          <circle
+            cx="27.5"
+            cy="15.5"
+            r="5.5"
+            stroke="var(--accent-primary)"
+            strokeWidth="1.6"
+            strokeDasharray="1.4 1.6"
+            fill="none"
+          />
+          <circle cx="27.5" cy="15.5" r="1.2" fill="var(--accent-primary)" />
+        </g>
+      </g>
+
+      {/* Triângulo indicador de corte */}
+      <path
+        className="cc-mark"
+        d="M24 36L27.5 42L31 36Z"
+        fill="var(--accent-primary)"
+      />
+
       {/* Cota de dimensão */}
       <path
+        className="cc-cota"
         d="M5 36H22M5 33V39M22 33V39"
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
+        fill="none"
       />
     </svg>
   );
@@ -753,70 +951,157 @@ export function IconCorteComprimento({ className = "" }) {
    ───────────────────────────────────────────────────────────── */
 export function IconSoldaFriccao({ className = "" }) {
   return (
-    <svg {...svg48} className={className}>
-      {/* Eixo esquerdo */}
-      <rect
-        x="3"
-        y="18"
-        width="18"
-        height="12"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="currentColor"
-        fillOpacity="0.07"
-      />
-      {/* Detalhe de ranhuramento no eixo esquerdo */}
-      <line
-        x1="8"
-        y1="18"
-        x2="8"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeDasharray="1.5 2"
-      />
-      <line
-        x1="13"
-        y1="18"
-        x2="13"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeDasharray="1.5 2"
-      />
-      {/* Eixo direito */}
-      <rect
-        x="27"
-        y="18"
-        width="18"
-        height="12"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="currentColor"
-        fillOpacity="0.07"
-      />
-      <line
-        x1="35"
-        y1="18"
-        x2="35"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeDasharray="1.5 2"
-      />
-      <line
-        x1="40"
-        y1="18"
-        x2="40"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeDasharray="1.5 2"
-      />
+    <svg {...svg48} className={`${className} sf-icon`}>
+      <style>{`
+        .sf-icon .sf-box { transform-box: fill-box; transform-origin: center; }
+
+        /* Eixo esquerdo gira e avança; o direito fica parado e vem de encontro */
+        .sf-icon .sf-left  { animation: sf-left 3s ease-in-out infinite; }
+        .sf-icon .sf-right { animation: sf-right 3s ease-in-out infinite; }
+
+        /* Ranhuras correndo = eixo esquerdo em rotação */
+        .sf-icon .sf-spin { animation: sf-spin 0.35s linear infinite; }
+
+        /* Zona de fusão, rebarbas e faíscas */
+        .sf-icon .sf-fusion { animation: sf-fusion 3s ease-in-out infinite; }
+        .sf-icon .sf-flash  { animation: sf-flash 3s ease-in-out infinite; }
+        .sf-icon .sf-spark-top { animation: sf-spark-top 3s linear infinite; }
+        .sf-icon .sf-spark-bot { animation: sf-spark-bot 3s linear infinite; }
+
+        @keyframes sf-left {
+          0%   { transform: translateX(-2px); }
+          30%  { transform: translateX(3px); }
+          40%  { transform: translateX(3px); }
+          70%  { transform: translateX(4px); }
+          85%  { transform: translateX(4px); }
+          100% { transform: translateX(-2px); }
+        }
+        @keyframes sf-right {
+          0%   { transform: translateX(2px); }
+          30%  { transform: translateX(-3px); }
+          70%  { transform: translateX(-4px); }
+          85%  { transform: translateX(-4px); }
+          100% { transform: translateX(2px); }
+        }
+        @keyframes sf-spin {
+          to { stroke-dashoffset: -7; }
+        }
+        @keyframes sf-fusion {
+          0%, 28% { opacity: 0; transform: scale(0.4, 0.6); }
+          34%     { opacity: 1; transform: scale(1, 1); }
+          70%     { opacity: 1; transform: scale(1.15, 1.05); }
+          85%     { opacity: 1; transform: scale(1.15, 1.05); }
+          95%, 100% { opacity: 0; transform: scale(0.6, 0.8); }
+        }
+        @keyframes sf-flash {
+          0%, 30% { opacity: 0; transform: scale(0.3); }
+          50%     { opacity: 1; transform: scale(1); }
+          70%     { opacity: 1; transform: scale(1.25); }
+          85%     { opacity: 1; transform: scale(1.25); }
+          95%, 100% { opacity: 0; transform: scale(0.5); }
+        }
+        @keyframes sf-spark-top {
+          0%, 30% { opacity: 0; transform: translateY(2px) scale(0.6); }
+          38% { opacity: 1; transform: translateY(0) scale(1); }
+          46% { opacity: 0.3; transform: translateY(-1px) scale(1.1); }
+          54% { opacity: 1; transform: translateY(0) scale(0.9); }
+          62% { opacity: 0.3; transform: translateY(-1px) scale(1.1); }
+          70% { opacity: 1; transform: translateY(0) scale(1); }
+          80% { opacity: 0.4; transform: translateY(-1px) scale(1.1); }
+          88%, 100% { opacity: 0; transform: translateY(2px) scale(0.6); }
+        }
+        @keyframes sf-spark-bot {
+          0%, 30% { opacity: 0; transform: translateY(-2px) scale(0.6); }
+          38% { opacity: 1; transform: translateY(0) scale(1); }
+          46% { opacity: 0.3; transform: translateY(1px) scale(1.1); }
+          54% { opacity: 1; transform: translateY(0) scale(0.9); }
+          62% { opacity: 0.3; transform: translateY(1px) scale(1.1); }
+          70% { opacity: 1; transform: translateY(0) scale(1); }
+          80% { opacity: 0.4; transform: translateY(1px) scale(1.1); }
+          88%, 100% { opacity: 0; transform: translateY(-2px) scale(0.6); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .sf-icon .sf-left, .sf-icon .sf-right, .sf-icon .sf-spin,
+          .sf-icon .sf-fusion, .sf-icon .sf-flash,
+          .sf-icon .sf-spark-top, .sf-icon .sf-spark-bot { animation: none; }
+          .sf-icon .sf-fusion, .sf-icon .sf-flash,
+          .sf-icon .sf-spark-top, .sf-icon .sf-spark-bot { opacity: 1; }
+        }
+      `}</style>
+
+      {/* Eixo esquerdo (gira e avança) */}
+      <g className="sf-left">
+        <rect
+          x="3"
+          y="18"
+          width="18"
+          height="12"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="currentColor"
+          fillOpacity="0.07"
+        />
+        {/* Ranhuras em movimento = rotação */}
+        <line
+          className="sf-spin"
+          x1="8"
+          y1="18"
+          x2="8"
+          y2="30"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="1.5 2"
+        />
+        <line
+          className="sf-spin"
+          x1="13"
+          y1="18"
+          x2="13"
+          y2="30"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="1.5 2"
+        />
+      </g>
+
+      {/* Eixo direito (parado, recebe o contato) */}
+      <g className="sf-right">
+        <rect
+          x="27"
+          y="18"
+          width="18"
+          height="12"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="currentColor"
+          fillOpacity="0.07"
+        />
+        <line
+          x1="35"
+          y1="18"
+          x2="35"
+          y2="30"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="1.5 2"
+        />
+        <line
+          x1="40"
+          y1="18"
+          x2="40"
+          y2="30"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="1.5 2"
+        />
+      </g>
+
       {/* Zona de fusão / cordão de solda */}
       <rect
+        className="sf-box sf-fusion"
         x="21"
         y="15"
         width="6"
@@ -827,19 +1112,24 @@ export function IconSoldaFriccao({ className = "" }) {
         stroke="var(--accent-primary)"
         strokeWidth="2"
       />
-      {/* Rebarbas de solda por fricção */}
+
+      {/* Rebarbas de solda por fricção (crescem com o contato) */}
       <path
+        className="sf-box sf-flash"
         d="M21 20C19 18 17 20 19 22M27 20C29 18 31 20 29 22M21 28C19 26 17 28 19 30M27 28C29 26 31 28 29 30"
         stroke="var(--accent-primary)"
         strokeWidth="1.6"
         strokeLinecap="round"
+        fill="none"
       />
+
       {/* Seta de rotação esquerda */}
       <path
         d="M7 13C7 9 15 9 15 13"
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
+        fill="none"
       />
       <path
         d="M15 13L13 11M15 13L17 11"
@@ -847,19 +1137,25 @@ export function IconSoldaFriccao({ className = "" }) {
         strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
+        fill="none"
       />
+
       {/* Faíscas de calor */}
       <path
+        className="sf-box sf-spark-top"
         d="M24 10V14M20 11.5L23 13.5M28 11.5L25 13.5"
         stroke="var(--accent-primary)"
         strokeWidth="2"
         strokeLinecap="round"
+        fill="none"
       />
       <path
+        className="sf-box sf-spark-bot"
         d="M24 34V38M20 36.5L23 34.5M28 36.5L25 34.5"
         stroke="var(--accent-primary)"
         strokeWidth="2"
         strokeLinecap="round"
+        fill="none"
       />
     </svg>
   );

@@ -1,6 +1,101 @@
 import Swal from "sweetalert2";
 import "sweetalert2/dist/sweetalert2.min.css";
 
+const TEMAS_ALERTA_PDF = {
+  success: {
+    cor: "#4ade80",
+    borda: "rgba(74, 222, 128, 0.35)",
+    brilho: "rgba(34, 197, 94, 0.18)",
+    botaoInicio: "#4ade80",
+    botaoFim: "#15803d",
+    sombraBotao: "rgba(21, 128, 61, 0.3)",
+    icone:
+      '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><path d="m14 33 12 12 25-27" fill="none" stroke="#4ade80" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" /></svg>',
+  },
+  warning: {
+    cor: "#fbbf24",
+    borda: "rgba(251, 191, 36, 0.4)",
+    brilho: "rgba(245, 158, 11, 0.18)",
+    botaoInicio: "#fbbf24",
+    botaoFim: "#d97706",
+    sombraBotao: "rgba(217, 119, 6, 0.3)",
+    icone:
+      '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><path d="M32 8 60 56H4L32 8Z" fill="none" stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" /><path d="M32 23v15m0 7v.5" fill="none" stroke="#fbbf24" stroke-linecap="round" stroke-width="5" /></svg>',
+  },
+  error: {
+    cor: "#fb7185",
+    borda: "rgba(251, 113, 133, 0.4)",
+    brilho: "rgba(225, 29, 72, 0.18)",
+    botaoInicio: "#fb7185",
+    botaoFim: "#be123c",
+    sombraBotao: "rgba(190, 18, 60, 0.3)",
+    icone:
+      '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><circle cx="32" cy="32" r="23" fill="none" stroke="#fb7185" stroke-width="5" /><path d="m23 23 18 18m0-18L23 41" fill="none" stroke="#fb7185" stroke-linecap="round" stroke-width="5" /></svg>',
+  },
+};
+
+export async function mostrarAlertaPdf({
+  icon,
+  title,
+  text,
+  confirmButtonColor,
+}) {
+  const tema = TEMAS_ALERTA_PDF[icon];
+
+  await Swal.fire({
+    icon,
+    iconHtml: tema.icone,
+    iconColor: tema.cor,
+    title,
+    text,
+    confirmButtonText: "OK",
+    confirmButtonColor,
+    background: "#ffffff",
+    color: "#111923",
+    width: "min(92vw, 36rem)",
+    backdrop: "rgba(11, 17, 24, 0.72)",
+    didOpen: (popup) => {
+      Object.assign(popup.style, {
+        background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
+        border: `1px solid ${tema.borda}`,
+        borderRadius: "24px",
+        boxShadow: `0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px ${tema.brilho}`,
+        padding: "2rem",
+      });
+      popup.style.setProperty("--swal2-background", "#1d2935");
+      Object.assign(popup.querySelector(".swal2-title").style, {
+        color: "#f8fafc",
+        fontSize: "1.65rem",
+        fontWeight: "800",
+        letterSpacing: "-0.03em",
+      });
+      Object.assign(popup.querySelector(".swal2-html-container").style, {
+        color: "#cbd5e1",
+        fontSize: "1rem",
+        lineHeight: "1.7",
+        overflowWrap: "anywhere",
+      });
+      Object.assign(popup.querySelector(".swal2-icon").style, {
+        animation: "none",
+        background: "transparent",
+        border: "0",
+        filter: `drop-shadow(0 0 16px ${tema.brilho})`,
+        height: "5em",
+        width: "5em",
+      });
+      Object.assign(popup.querySelector(".swal2-confirm").style, {
+        background: `linear-gradient(135deg, ${tema.botaoInicio} 0%, ${tema.botaoFim} 100%)`,
+        border: "0",
+        borderRadius: "999px",
+        boxShadow: `0 8px 22px ${tema.sombraBotao}`,
+        fontWeight: "750",
+        padding: "0.8rem 1.7rem",
+      });
+      popup.parentElement.style.backdropFilter = "blur(7px)";
+    },
+  });
+}
+
 export async function registrarAprovacao(
   formulario,
   status,
@@ -48,6 +143,7 @@ export async function registrarAprovacao(
     : equipamentoPadrao;
 
   const corDecisao = status === "Aprovado" ? "#15803d" : "#b91c1c";
+  const corDecisaoClara = status === "Aprovado" ? "#4ade80" : "#f87171";
   const fundoDecisao = status === "Aprovado" ? "#f0fdf4" : "#fef2f2";
   const nomeDecisao = status === "Aprovado" ? "aprovação" : "rejeição";
   let fecharModalCredenciais;
@@ -91,8 +187,44 @@ export async function registrarAprovacao(
       const senhaInput = popup?.querySelector("#aprovacao-senha");
 
       if (popup) {
-        popup.style.borderRadius = "16px";
-        popup.style.boxShadow = "0 20px 60px rgba(11, 17, 24, 0.24)";
+        Object.assign(popup.style, {
+          background: "linear-gradient(145deg, #ffffff 0%, #f3f7fb 100%)",
+          border: "1px solid rgba(148, 163, 184, 0.3)",
+          borderRadius: "24px",
+          boxShadow: "0 24px 80px rgba(11, 17, 24, 0.32)",
+          padding: "1.75rem",
+        });
+        Object.assign(popup.querySelector(".swal2-title").style, {
+          color: "#111923",
+          fontSize: "1.55rem",
+          fontWeight: "800",
+          letterSpacing: "-0.03em",
+        });
+        Object.assign(popup.querySelector(".swal2-html-container").style, {
+          color: "#425468",
+          fontSize: "0.95rem",
+          lineHeight: "1.6",
+        });
+        Object.assign(popup.querySelector(".swal2-icon").style, {
+          filter: `drop-shadow(0 0 14px ${corDecisao}33)`,
+        });
+        Object.assign(popup.querySelector(".swal2-confirm").style, {
+          background: `linear-gradient(135deg, ${corDecisaoClara} 0%, ${corDecisao} 100%)`,
+          border: "0",
+          borderRadius: "999px",
+          boxShadow: `0 8px 22px ${corDecisao}33`,
+          fontWeight: "750",
+          padding: "0.8rem 1.5rem",
+        });
+        Object.assign(popup.querySelector(".swal2-cancel").style, {
+          background: "linear-gradient(135deg, #475569 0%, #334155 100%)",
+          border: "0",
+          borderRadius: "999px",
+          boxShadow: "0 8px 22px rgba(51, 65, 85, 0.2)",
+          fontWeight: "650",
+          padding: "0.8rem 1.5rem",
+        });
+        popup.parentElement.style.backdropFilter = "blur(7px)";
       }
 
       [loginInput, senhaInput].forEach((input) => {
@@ -167,9 +299,21 @@ export async function registrarAprovacao(
   }
 
   if (mostrarSucesso) {
+    const sucessoRegistrado = status === "Aprovado";
+    const corAlerta = sucessoRegistrado ? "#4ade80" : "#fb7185";
+    const bordaAlerta = sucessoRegistrado
+      ? "rgba(74, 222, 128, 0.35)"
+      : "rgba(251, 113, 133, 0.4)";
+    const brilhoAlerta = sucessoRegistrado
+      ? "rgba(34, 197, 94, 0.18)"
+      : "rgba(225, 29, 72, 0.18)";
+
     await Swal.fire({
       icon: status === "Aprovado" ? "success" : "warning",
-      iconColor: corDecisao,
+      iconHtml: sucessoRegistrado
+        ? '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><path d="m14 33 12 12 25-27" fill="none" stroke="#4ade80" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" /></svg>'
+        : '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 4.5rem; height: 4.5rem;"><circle cx="32" cy="32" r="23" fill="none" stroke="#fb7185" stroke-width="5" /><path d="m23 23 18 18m0-18L23 41" fill="none" stroke="#fb7185" stroke-linecap="round" stroke-width="5" /></svg>',
+      iconColor: corAlerta,
       title: status === "Aprovado" ? "Peça aprovada" : "Peça rejeitada",
       text:
         status === "Aprovado"
@@ -179,7 +323,60 @@ export async function registrarAprovacao(
       confirmButtonColor: corDecisao,
       background: "#ffffff",
       color: "#111923",
-      backdrop: "rgba(11, 17, 24, 0.62)",
+      backdrop: "rgba(11, 17, 24, 0.72)",
+      timer: sucessoRegistrado ? undefined : 2500,
+      timerProgressBar: !sucessoRegistrado,
+      didOpen: (popup) => {
+        Object.assign(popup.style, {
+          background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
+          border: sucessoRegistrado ? `1px solid ${bordaAlerta}` : "0",
+          borderRadius: "24px",
+          boxShadow: sucessoRegistrado
+            ? `0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px ${brilhoAlerta}`
+            : "none",
+          padding: "2rem",
+        });
+        popup.style.setProperty("--swal2-background", "#1d2935");
+        Object.assign(popup.querySelector(".swal2-title").style, {
+          color: "#f8fafc",
+          fontSize: "1.65rem",
+          fontWeight: sucessoRegistrado ? "800" : "600",
+          letterSpacing: "-0.03em",
+        });
+        Object.assign(popup.querySelector(".swal2-html-container").style, {
+          color: "#cbd5e1",
+          fontSize: "1rem",
+          lineHeight: "1.7",
+        });
+        Object.assign(popup.querySelector(".swal2-icon").style, {
+          animation: "none",
+          background: "transparent",
+          border: "0",
+          filter: `drop-shadow(0 0 ${sucessoRegistrado ? "16px" : "22px"} ${brilhoAlerta})`,
+          height: sucessoRegistrado ? "5em" : "6.5em",
+          width: sucessoRegistrado ? "5em" : "6.5em",
+        });
+        Object.assign(popup.querySelector(".swal2-confirm").style, {
+          background: `linear-gradient(135deg, ${corDecisaoClara} 0%, ${corDecisao} 100%)`,
+          border: "0",
+          borderRadius: "999px",
+          boxShadow: sucessoRegistrado
+            ? `0 8px 22px ${brilhoAlerta}`
+            : "none",
+          fontWeight: "750",
+          padding: "0.8rem 1.7rem",
+        });
+        if (!sucessoRegistrado) {
+          Object.assign(
+            popup.querySelector(".swal2-timer-progress-bar").style,
+            {
+              background: "linear-gradient(90deg, #fb7185, #be123c)",
+              height: "4px",
+            },
+          );
+        }
+        popup.parentElement.style.backdropFilter = "blur(7px)";
+      },
     });
   }
   return aprovacaoRegistrada;
