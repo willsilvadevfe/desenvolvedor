@@ -3,6 +3,96 @@ import { Eye, EyeOff } from "lucide-react";
 import Swal from "sweetalert2";
 import "./Usuarios.css";
 
+const iconeSucessoUsuario =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 4.5rem; height: 4.5rem;"><path d="m15 33 11 11 24-25" fill="none" stroke="#15803d" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.5" /></svg>';
+
+const estilizarAlertaUsuario = (
+  popup,
+  { corPrimaria, corSecundaria, brilho, iconeSemFundo = false },
+) => {
+  Object.assign(popup.style, {
+    background: "linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%)",
+    border: "1px solid rgba(148, 163, 184, 0.35)",
+    borderRadius: "24px",
+    boxShadow: "0 24px 70px rgba(11, 17, 24, 0.24)",
+    fontFamily: "var(--font-sans)",
+    padding: "2rem",
+  });
+  popup.style.setProperty("--swal2-background", "#ffffff");
+
+  const title = popup.querySelector(".swal2-title");
+  if (title) {
+    Object.assign(title.style, {
+      color: "#111923",
+      fontFamily: "var(--font-sans)",
+      fontSize: "1.65rem",
+      fontWeight: "800",
+      letterSpacing: "-0.04em",
+    });
+  }
+
+  const message = popup.querySelector(".swal2-html-container");
+  if (message) {
+    Object.assign(message.style, {
+      color: "#425468",
+      fontFamily: "var(--font-sans)",
+      fontSize: "1rem",
+      lineHeight: "1.7",
+    });
+  }
+
+  const icon = popup.querySelector(".swal2-icon");
+  if (icon) {
+    if (iconeSemFundo) {
+      Object.assign(icon.style, {
+        background: "transparent",
+        border: "0",
+        filter: "none",
+        height: "5em",
+        width: "5em",
+      });
+    } else {
+      icon.style.filter = `drop-shadow(0 8px 18px ${brilho})`;
+    }
+  }
+
+  const actions = popup.querySelector(".swal2-actions");
+  if (actions) {
+    actions.style.gap = "0.75rem";
+  }
+
+  const confirmButton = popup.querySelector(".swal2-confirm");
+  if (confirmButton) {
+    Object.assign(confirmButton.style, {
+      background: `linear-gradient(135deg, ${corPrimaria} 0%, ${corSecundaria} 100%)`,
+      border: "0",
+      borderRadius: "999px",
+      boxShadow: `0 8px 20px ${brilho}`,
+      fontFamily: "var(--font-sans)",
+      fontSize: "0.95rem",
+      fontWeight: "750",
+      padding: "0.8rem 1.7rem",
+    });
+  }
+
+  const cancelButton = popup.querySelector(".swal2-cancel");
+  if (cancelButton) {
+    Object.assign(cancelButton.style, {
+      background: "linear-gradient(135deg, #64748b 0%, #425468 100%)",
+      border: "0",
+      borderRadius: "999px",
+      fontFamily: "var(--font-sans)",
+      fontSize: "0.95rem",
+      fontWeight: "700",
+      padding: "0.8rem 1.7rem",
+    });
+  }
+
+  if (popup.parentElement) {
+    popup.parentElement.style.backdropFilter = "blur(6px)";
+  }
+};
+
 function Usuarios({ onSair }) {
   const [usuarios, setUsuarios] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -175,6 +265,7 @@ function Usuarios({ onSair }) {
 
     await Swal.fire({
       icon: "success",
+      iconHtml: iconeSucessoUsuario,
       iconColor: "var(--color-approved-700)",
       title: "Usuário cadastrado",
       text: `O usuário ${nome} foi adicionado.`,
@@ -183,6 +274,13 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       confirmButtonColor: "var(--accent-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
+      didOpen: (popup) =>
+        estilizarAlertaUsuario(popup, {
+          corPrimaria: "#22c55e",
+          corSecundaria: "#15803d",
+          brilho: "rgba(21, 128, 61, 0.22)",
+          iconeSemFundo: true,
+        }),
     });
   };
 
@@ -201,6 +299,12 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
       reverseButtons: true,
+      didOpen: (popup) =>
+        estilizarAlertaUsuario(popup, {
+          corPrimaria: "#ef4444",
+          corSecundaria: "#b91c1c",
+          brilho: "rgba(185, 28, 28, 0.22)",
+        }),
     });
 
     if (!resultado.isConfirmed) {
@@ -229,12 +333,19 @@ function Usuarios({ onSair }) {
         color: "var(--text-primary)",
         confirmButtonColor: "var(--accent-primary)",
         backdrop: "rgba(11, 17, 24, 0.6)",
+        didOpen: (popup) =>
+          estilizarAlertaUsuario(popup, {
+            corPrimaria: "#f97316",
+            corSecundaria: "#c2410c",
+            brilho: "rgba(194, 65, 12, 0.22)",
+          }),
       });
       return;
     }
 
     await Swal.fire({
       icon: "success",
+      iconHtml: iconeSucessoUsuario,
       iconColor: "var(--color-approved-700)",
       title: "Usuário removido",
       confirmButtonText: "OK",
@@ -242,6 +353,13 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       confirmButtonColor: "var(--accent-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
+      didOpen: (popup) =>
+        estilizarAlertaUsuario(popup, {
+          corPrimaria: "#22c55e",
+          corSecundaria: "#15803d",
+          brilho: "rgba(21, 128, 61, 0.22)",
+          iconeSemFundo: true,
+        }),
     });
   };
 

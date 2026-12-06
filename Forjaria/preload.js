@@ -8,6 +8,12 @@ contextBridge.exposeInMainWorld(
       cadastrar: (usuario) =>
         ipcRenderer.invoke("usuarios:cadastrar", usuario),
       excluir: (id) => ipcRenderer.invoke("usuarios:excluir", id),
+      obterPrimeiroAcesso: () =>
+        ipcRenderer.invoke("usuarios:primeiro-acesso"),
+      configurarPrimeiroAcesso: (usuario) =>
+        ipcRenderer.invoke("usuarios:configurar-primeiro-acesso", usuario),
+      autenticar: (credenciais) =>
+        ipcRenderer.invoke("usuarios:autenticar", credenciais),
     }),
     aprovacoes: Object.freeze({
       listar: () => ipcRenderer.invoke("aprovacoes:listar"),

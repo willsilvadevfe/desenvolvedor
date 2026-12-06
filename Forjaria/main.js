@@ -3,14 +3,28 @@ const fs = require("node:fs/promises");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  safeStorage,
+  shell,
+} = require("electron");
+const createPostgresRuntime = require("./postgres-runtime");
 
+app.setName("Forjaria");
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
 let mainWindow;
 let backendServer;
 let backendUrl;
 let sequelize;
 let isQuitting = false;
 let pdfSettingsWriteQueue = Promise.resolve();
+const postgresRuntime = createPostgresRuntime({ app, safeStorage });
 
 const assertTrustedSender = (event) => {
   if (
@@ -168,7 +182,9 @@ const readPdfSettings = async () => {
           typeof settings.pdfs !== "object" ||
           Array.isArray(settings.pdfs)))
     ) {
-      throw new Error("O arquivo de configurações de PDF possui dados inválidos.");
+      throw new Error(
+        "O arquivo de configurações de PDF possui dados inválidos.",
+      );
     }
 
     return {
@@ -179,7 +195,9 @@ const readPdfSettings = async () => {
     if (error.code === "ENOENT") {
       return { directory: getDefaultPdfDirectory(), pdfs: {} };
     }
-    throw new Error(`Não foi possível carregar as configurações de PDF: ${error.message}`);
+    throw new Error(
+      `Não foi possível carregar as configurações de PDF: ${error.message}`,
+    );
   }
 };
 
@@ -241,6 +259,50 @@ ipcMain.handle("usuarios:excluir", (event, id) => {
   }
 
   return requestBackend(`/usuarios/${id}`, { method: "DELETE" });
+});
+
+ipcMain.handle("usuarios:primeiro-acesso", (event) => {
+  assertTrustedSender(event);
+  return requestBackend("/usuarios/primeiro-acesso");
+});
+
+ipcMain.handle("usuarios:configurar-primeiro-acesso", (event, usuario) => {
+  assertTrustedSender(event);
+
+  if (
+    !usuario ||
+    !Number.isSafeInteger(usuario.id) ||
+    usuario.id < 0 ||
+    typeof usuario.nome !== "string" ||
+    typeof usuario.password !== "string"
+  ) {
+    throw new Error("Dados do administrador inicial inválidos.");
+  }
+
+  return requestBackend("/usuarios/primeiro-acesso", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(usuario),
+  });
+});
+
+ipcMain.handle("usuarios:autenticar", (event, credenciais) => {
+  assertTrustedSender(event);
+
+  if (
+    !credenciais ||
+    !Number.isSafeInteger(credenciais.id) ||
+    credenciais.id < 0 ||
+    typeof credenciais.password !== "string"
+  ) {
+    throw new Error("Credenciais inválidas.");
+  }
+
+  return requestBackend("/usuarios/autenticar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(credenciais),
+  });
 });
 
 ipcMain.handle("aprovacoes:listar", async (event) => {
@@ -308,7 +370,10 @@ ipcMain.handle("banco:criar-backup", async (event) => {
     try {
       await fs.rm(temporaryPath, { force: true });
     } catch (cleanupError) {
-      console.error("Não foi possível remover o backup temporário:", cleanupError);
+      console.error(
+        "Não foi possível remover o backup temporário:",
+        cleanupError,
+      );
     }
     throw new Error(`Não foi possível criar o backup: ${error.message}`);
   }
@@ -439,6 +504,10 @@ ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
 });
 
 const startBackend = async () => {
+  if (app.isPackaged) {
+    await postgresRuntime.start();
+  }
+
   sequelize = require("./backend/config/database");
   const expressApp = require("./backend/app");
   require("./backend/models/usuarios");
@@ -458,6 +527,15 @@ const startBackend = async () => {
 
 const createWindow = async () => {
   const rendererUrl = process.env.VITE_DEV_SERVER_URL;
+  const appIcon = app.isPackaged
+    ? path.join(process.resourcesPath, "app.ico")
+    : path.join(
+        __dirname,
+        "frontend",
+        "sistema",
+        "public",
+        "favicon.ico",
+      );
   const rendererFile = pathToFileURL(
     path.join(__dirname, "frontend", "sistema", "dist", "index.html"),
   ).href;
@@ -467,6 +545,7 @@ const createWindow = async () => {
     height: 820,
     minWidth: 800,
     minHeight: 600,
+    icon: appIcon,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -502,6 +581,10 @@ const createWindow = async () => {
 };
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) {
+    return;
+  }
+
   try {
     await startBackend();
     await createWindow();
@@ -513,6 +596,16 @@ app.whenReady().then(async () => {
     );
     app.quit();
   }
+});
+
+app.on("second-instance", () => {
+  if (!mainWindow) {
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.focus();
 });
 
 app.on("activate", () => {
@@ -551,5 +644,7 @@ app.on("before-quit", (event) => {
 
   Promise.all([closeServer, closeDatabase])
     .catch((error) => console.error("Falha ao encerrar o backend:", error))
+    .then(() => postgresRuntime.stop())
+    .catch((error) => console.error("Falha ao encerrar o PostgreSQL:", error))
     .finally(() => app.quit());
 });

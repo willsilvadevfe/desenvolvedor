@@ -84,6 +84,90 @@ router.post("/aprovacoes", async (req, res) => {
   }
 });
 
+router.get("/usuarios/primeiro-acesso", async (_req, res) => {
+  try {
+    res.json({ configurado: (await Usuarios.count()) > 0 });
+  } catch (error) {
+    console.error("Erro ao verificar o primeiro acesso:", error);
+    res.status(500).json({ mensagem: "Erro ao verificar a configuração inicial." });
+  }
+});
+
+router.post("/usuarios/primeiro-acesso", async (req, res) => {
+  const { id, nome, password } = req.body ?? {};
+
+  if (
+    !Number.isSafeInteger(id) ||
+    id < 0 ||
+    typeof nome !== "string" ||
+    !nome.trim() ||
+    nome.trim().length > 50 ||
+    typeof password !== "string" ||
+    !password
+  ) {
+    res.status(400).json({ mensagem: "Dados do administrador inválidos." });
+    return;
+  }
+
+  try {
+    const usuario = await Usuarios.sequelize.transaction(async (transaction) => {
+      await Usuarios.sequelize.query("SELECT pg_advisory_xact_lock(8675309)", {
+        transaction,
+      });
+
+      if ((await Usuarios.count({ transaction })) > 0) {
+        const error = new Error("A configuração inicial já foi concluída.");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      return Usuarios.create(
+        {
+          id,
+          nome: nome.trim(),
+          password: await hashPassword(password),
+        },
+        { transaction },
+      );
+    });
+
+    res.status(201).json({ id: usuario.id, nome: usuario.nome });
+  } catch (error) {
+    if (
+      error.statusCode === 409 ||
+      error.name === "SequelizeUniqueConstraintError"
+    ) {
+      res.status(409).json({ mensagem: "A configuração inicial já foi concluída." });
+      return;
+    }
+
+    console.error("Erro ao configurar o administrador inicial:", error);
+    res.status(500).json({ mensagem: "Erro ao configurar o administrador inicial." });
+  }
+});
+
+router.post("/usuarios/autenticar", async (req, res) => {
+  const { id, password } = req.body ?? {};
+
+  if (!Number.isSafeInteger(id) || id < 0 || typeof password !== "string") {
+    res.status(400).json({ mensagem: "Credenciais inválidas." });
+    return;
+  }
+
+  try {
+    const usuario = await Usuarios.findByPk(id);
+    if (!usuario || !(await verificarSenha(password, usuario.password))) {
+      res.status(401).json({ mensagem: "ID ou senha inválidos." });
+      return;
+    }
+
+    res.json({ id: usuario.id, nome: usuario.nome });
+  } catch (error) {
+    console.error("Erro ao autenticar usuário:", error);
+    res.status(500).json({ mensagem: "Erro ao autenticar usuário." });
+  }
+});
+
 router.get("/usuarios", async (_req, res) => {
   try {
     const usuarios = await Usuarios.findAll({
