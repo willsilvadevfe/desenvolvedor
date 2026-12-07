@@ -1,11 +1,19 @@
-const express = require("express");
+import express from "express";
 const app = express();
-const PORT = 3000;
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+const users = [
+  { id: 1, name: "Willian", email: "willian@gmail.com" },
+  { id: 2, name: "Camila", email: "camila@bol.com" },
+  { id: 3, name: "Roseli", email: "rose@outlook.com" },
+  { id: 4, name: "Benjamin", email: "benjamin@company.com" },
+];
+
+app.get("/", (req, res) => {
+  res.status(200).send(`Main port on running`);
 });
 
-server.on("error", (error) => {
-  console.error("Error starting server:", error);
+app.get("/users", (req, res) => {
+  res.send(users);
 });
+
+export default app;
