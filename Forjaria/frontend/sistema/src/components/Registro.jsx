@@ -484,7 +484,7 @@ function Registro({ onVoltar }) {
                         title={
                           aprovacao.pdfDisponivel
                             ? "Abrir PDF da aprovação"
-                            : "PDF ainda não salvo neste computador"
+                            : "PDF indisponível no armazenamento compartilhado"
                         }
                         aria-label={`Abrir PDF da aprovação ${aprovacao.id}`}
                       >

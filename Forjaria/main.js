@@ -1,8 +1,10 @@
 const path = require("node:path");
 const fs = require("node:fs/promises");
-const { spawn } = require("node:child_process");
+const { execFile } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
+const { promisify } = require("node:util");
+const { QueryTypes, Transaction } = require("sequelize");
 const {
   app,
   BrowserWindow,
@@ -12,6 +14,11 @@ const {
   shell,
 } = require("electron");
 const createPostgresRuntime = require("./postgres-runtime");
+const {
+  getMachineDataDirectory,
+  getPdfSettingsPath,
+  getDefaultPdfDirectory,
+} = require("./shared-storage");
 
 app.setName("Forjaria");
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -22,8 +29,11 @@ let mainWindow;
 let backendServer;
 let backendUrl;
 let sequelize;
+let Aprovacoes;
 let isQuitting = false;
 let pdfSettingsWriteQueue = Promise.resolve();
+let legacyMigrationReport;
+const execFileAsync = promisify(execFile);
 const postgresRuntime = createPostgresRuntime({ app, safeStorage });
 
 const assertTrustedSender = (event) => {
@@ -51,126 +61,155 @@ const requestBackend = async (endpoint, options) => {
   return result;
 };
 
-const getPdfSettingsPath = () =>
-  path.join(app.getPath("userData"), "pdf-settings.json");
+const getDatabaseSettingsPath = () =>
+  path.join(getMachineDataDirectory(), "database-settings.json");
 
-const getDefaultPdfDirectory = () =>
-  path.join(app.getPath("documents"), "Forjaria", "Aprovacoes");
-
-const getPgDumpExecutable = async () => {
-  if (process.env.PG_DUMP_PATH) {
-    await fs.access(process.env.PG_DUMP_PATH);
-    return process.env.PG_DUMP_PATH;
+const getDatabasePath = async () => {
+  if (!app.isPackaged) {
+    const storage = path.join(app.getPath("userData"), "forjaria.sqlite");
+    await fs.mkdir(path.dirname(storage), { recursive: true });
+    return storage;
   }
 
-  if (process.platform === "win32") {
-    const roots = [
-      ...new Set(
-        [
-          process.env.ProgramW6432,
-          process.env.ProgramFiles,
-          process.env["ProgramFiles(x86)"],
-        ]
-          .filter(Boolean)
-          .map((directory) => path.join(directory, "PostgreSQL")),
-      ),
-    ];
+  const machineDataDirectory = getMachineDataDirectory();
+  await fs.mkdir(machineDataDirectory, { recursive: true });
 
-    for (const root of roots) {
-      let installations;
-      try {
-        installations = await fs.readdir(root, { withFileTypes: true });
-      } catch (error) {
-        if (error.code === "ENOENT") {
-          continue;
-        }
-        throw error;
+  let settings;
+  try {
+    settings = JSON.parse(
+      await fs.readFile(getDatabaseSettingsPath(), "utf8"),
+    );
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw new Error(`Não foi possível carregar o local do banco: ${error.message}`);
+    }
+
+    const result = await dialog.showOpenDialog({
+      title: "Escolha a pasta local compartilhada para o banco",
+      defaultPath: path.dirname(machineDataDirectory),
+      properties: ["openDirectory", "createDirectory"],
+    });
+    const baseDirectory =
+      result.canceled || result.filePaths.length === 0
+        ? path.dirname(machineDataDirectory)
+        : result.filePaths[0];
+    const dataDirectory = path.join(baseDirectory, "Forjaria");
+    await assertLocalDatabaseDirectory(dataDirectory);
+    await fs.mkdir(dataDirectory, { recursive: true });
+    await grantSharedDatabasePermissions(dataDirectory);
+
+    const temporaryPath = `${getDatabaseSettingsPath()}.${process.pid}.tmp`;
+    const initialSettings = { version: 1, directory: dataDirectory };
+    try {
+      await fs.writeFile(temporaryPath, JSON.stringify(initialSettings), {
+        flag: "wx",
+      });
+      await fs.link(temporaryPath, getDatabaseSettingsPath());
+      settings = initialSettings;
+    } catch (writeError) {
+      if (writeError.code !== "EEXIST") {
+        await fs.rm(temporaryPath, { force: true });
+        throw writeError;
       }
-
-      const versions = installations
-        .filter((installation) => installation.isDirectory())
-        .sort((left, right) =>
-          right.name.localeCompare(left.name, undefined, { numeric: true }),
-        );
-
-      for (const version of versions) {
-        const executable = path.join(root, version.name, "bin", "pg_dump.exe");
-        try {
-          await fs.access(executable);
-          return executable;
-        } catch (error) {
-          if (error.code !== "ENOENT") {
-            throw error;
-          }
-        }
-      }
+      settings = JSON.parse(
+        await fs.readFile(getDatabaseSettingsPath(), "utf8"),
+      );
+    } finally {
+      await fs.rm(temporaryPath, { force: true });
     }
   }
 
-  return process.platform === "win32" ? "pg_dump.exe" : "pg_dump";
+  if (
+    !settings ||
+    settings.version !== 1 ||
+    typeof settings.directory !== "string" ||
+    !path.isAbsolute(settings.directory)
+  ) {
+    throw new Error("A configuração compartilhada do banco é inválida.");
+  }
+
+  await assertLocalDatabaseDirectory(settings.directory);
+  await fs.mkdir(settings.directory, { recursive: true });
+  await ensureSharedDirectoryWritable(settings.directory);
+  return path.join(settings.directory, "forjaria.sqlite");
 };
 
-const executePgDump = (executable, temporaryPath) =>
-  new Promise((resolve, reject) => {
-    const pgDumpProcess = spawn(
-      executable,
-      [
-        "--host",
-        process.env.DB_HOST || "127.0.0.1",
-        "--port",
-        process.env.DB_PORT || "5432",
-        "--username",
-        process.env.DB_USER || "postgres",
-        "--dbname",
-        process.env.DB_NAME || "usuarios",
-        "--format=plain",
-        "--no-owner",
-        "--no-privileges",
-        "--no-password",
-        "--file",
-        temporaryPath,
-      ],
-      {
-        env: { ...process.env, PGPASSWORD: process.env.DB_PASSWORD },
-        stdio: ["ignore", "ignore", "pipe"],
-        windowsHide: true,
-      },
-    );
-    let errorOutput = "";
+const assertLocalDatabaseDirectory = async (directory) => {
+  if (process.platform !== "win32") return;
 
-    pgDumpProcess.stderr.setEncoding("utf8");
-    pgDumpProcess.stderr.on("data", (chunk) => {
-      errorOutput = `${errorOutput}${chunk}`.slice(-4000);
-    });
-    pgDumpProcess.once("error", (error) => {
-      if (error.code === "ENOENT") {
-        reject(
-          new Error(
-            "pg_dump não foi encontrado. Instale as ferramentas do PostgreSQL ou configure PG_DUMP_PATH.",
-          ),
-        );
-        return;
-      }
-      reject(error);
-    });
-    pgDumpProcess.once("close", (code, signal) => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-      reject(
-        new Error(
-          errorOutput.trim() ||
-            `pg_dump encerrou sem criar o backup (código ${code ?? signal}).`,
-        ),
-      );
-    });
-  });
+  const root = path.parse(path.resolve(directory)).root;
+  if (!/^[a-zA-Z]:\\$/.test(root)) {
+    throw new Error(
+      "O banco SQLite precisa ficar em um disco local, não em um caminho de rede.",
+    );
+  }
+
+  const drive = root.slice(0, 2);
+  const command = [
+    "$volume = Get-CimInstance Win32_LogicalDisk -Filter",
+    `"DeviceID='${drive}'";`,
+    "if ($null -eq $volume -or $volume.DriveType -ne 3) { exit 1 }",
+  ].join(" ");
+
+  try {
+    await execFileAsync("powershell.exe", [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      command,
+    ]);
+  } catch {
+    throw new Error(
+      "Escolha uma pasta em um disco local fixo. Unidades de rede não são suportadas para o arquivo SQLite.",
+    );
+  }
+};
+
+const grantSharedDatabasePermissions = async (directory) => {
+  if (process.platform !== "win32") return;
+  const icacls = path.join(
+    process.env.SystemRoot || "C:\\Windows",
+    "System32",
+    "icacls.exe",
+  );
+  try {
+    await execFileAsync(icacls, [
+      directory,
+      "/grant",
+      "*S-1-5-32-545:(OI)(CI)M",
+    ]);
+    const databasePath = path.join(directory, "forjaria.sqlite");
+    try {
+      await fs.access(databasePath);
+      await execFileAsync(icacls, [
+        databasePath,
+        "/grant",
+        "*S-1-5-32-545:M",
+      ]);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  } catch (error) {
+    throw new Error(
+      `Não foi possível conceder acesso ao banco às contas comuns do computador. Escolha uma pasta compartilhada gravável. ${error.message}`,
+    );
+  }
+};
+
+const ensureSharedDirectoryWritable = async (directory) => {
+  const testPath = path.join(directory, `.forjaria-write-${process.pid}.tmp`);
+  try {
+    await fs.writeFile(testPath, "");
+  } finally {
+    await fs.rm(testPath, { force: true });
+  }
+};
 
 const readPdfSettings = async () => {
   try {
     const settings = JSON.parse(
-      await fs.readFile(getPdfSettingsPath(), "utf8"),
+      await fs.readFile(getPdfSettingsPath(app), "utf8"),
     );
     if (
       !settings ||
@@ -193,7 +232,7 @@ const readPdfSettings = async () => {
     };
   } catch (error) {
     if (error.code === "ENOENT") {
-      return { directory: getDefaultPdfDirectory(), pdfs: {} };
+      return { directory: getDefaultPdfDirectory(app), pdfs: {} };
     }
     throw new Error(
       `Não foi possível carregar as configurações de PDF: ${error.message}`,
@@ -205,7 +244,7 @@ const updatePdfSettings = (update) => {
   const write = pdfSettingsWriteQueue.then(async () => {
     const currentSettings = await readPdfSettings();
     const nextSettings = update(currentSettings);
-    const settingsPath = getPdfSettingsPath();
+    const settingsPath = getPdfSettingsPath(app);
     const temporaryPath = `${settingsPath}.${process.pid}.tmp`;
 
     await fs.mkdir(path.dirname(settingsPath), { recursive: true });
@@ -307,13 +346,10 @@ ipcMain.handle("usuarios:autenticar", (event, credenciais) => {
 
 ipcMain.handle("aprovacoes:listar", async (event) => {
   assertTrustedSender(event);
-  const [aprovacoes, settings] = await Promise.all([
-    requestBackend("/aprovacoes"),
-    getPdfSettings(),
-  ]);
-  return aprovacoes.map((aprovacao) => ({
+  const aprovacoes = await requestBackend("/aprovacoes");
+  return aprovacoes.map(({ pdfPath, ...aprovacao }) => ({
     ...aprovacao,
-    pdfDisponivel: Boolean(settings.pdfs[String(aprovacao.id)]),
+    pdfDisponivel: Boolean(pdfPath),
   }));
 });
 
@@ -342,29 +378,26 @@ ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
 ipcMain.handle("banco:criar-backup", async (event) => {
   assertTrustedSender(event);
 
-  if (process.env.DB_PASSWORD === undefined) {
-    throw new Error("A variável DB_PASSWORD não está configurada.");
-  }
-
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const result = await dialog.showSaveDialog(mainWindow, {
-    title: "Salvar backup do banco de dados",
+    title: "Salvar backup do banco SQLite",
     defaultPath: path.join(
       app.getPath("documents"),
-      `forjaria-backup-${timestamp}.sql`,
+      `forjaria-backup-${timestamp}.sqlite`,
     ),
-    filters: [{ name: "Backup SQL", extensions: ["sql"] }],
+    filters: [{ name: "Banco SQLite", extensions: ["sqlite", "db"] }],
   });
 
   if (result.canceled || !result.filePath) {
     return { canceled: true };
   }
 
-  const executable = await getPgDumpExecutable();
   const temporaryPath = `${result.filePath}.${process.pid}.${randomUUID()}.tmp`;
 
   try {
-    await executePgDump(executable, temporaryPath);
+    await sequelize.query(
+      `VACUUM INTO '${temporaryPath.replace(/'/g, "''")}'`,
+    );
     await fs.rename(temporaryPath, result.filePath);
   } catch (error) {
     try {
@@ -379,6 +412,11 @@ ipcMain.handle("banco:criar-backup", async (event) => {
   }
 
   return { canceled: false, filePath: result.filePath };
+});
+
+ipcMain.handle("banco:obter-configuracao", (event) => {
+  assertTrustedSender(event);
+  return { path: process.env.FORJARIA_DATABASE_PATH };
 });
 
 ipcMain.handle("pdf:configuracao", async (event) => {
@@ -416,6 +454,7 @@ ipcMain.handle("pdf:selecionar-diretorio", async (event) => {
   if (!selectedStats.isDirectory()) {
     throw new Error("O local selecionado não é uma pasta.");
   }
+  await ensureSharedDirectoryWritable(selectedDirectory);
 
   const updatedSettings = await updatePdfSettings((current) => ({
     ...current,
@@ -440,10 +479,10 @@ ipcMain.handle("pdf:abrir", async (event, aprovacaoId) => {
     throw new Error("ID de aprovação inválido.");
   }
 
-  const settings = await getPdfSettings();
-  const caminhoPdf = settings.pdfs[String(aprovacaoId)];
+  const aprovacao = await Aprovacoes.findByPk(aprovacaoId);
+  const caminhoPdf = aprovacao?.pdfPath;
   if (typeof caminhoPdf !== "string" || !path.isAbsolute(caminhoPdf)) {
-    throw new Error("Esta aprovação não possui PDF salvo neste computador.");
+    throw new Error("Esta aprovação ainda não possui um PDF compartilhado.");
   }
 
   await fs.access(caminhoPdf);
@@ -481,13 +520,15 @@ ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
     marginsType: 0,
   });
   await fs.writeFile(caminhoPdf, conteudoPdf);
-  await updatePdfSettings((current) => ({
-    ...current,
-    pdfs: {
-      ...current.pdfs,
-      [String(dadosPdf.aprovacaoId)]: caminhoPdf,
-    },
-  }));
+  const [updated] = await Aprovacoes.update(
+    { pdfPath: caminhoPdf },
+    { where: { id: dadosPdf.aprovacaoId } },
+  );
+  if (!updated) {
+    throw new Error(
+      "O PDF foi salvo, mas a aprovação não foi encontrada no banco compartilhado.",
+    );
+  }
 
   const resultadoImpressao = await new Promise((resolve) => {
     event.sender.print(
@@ -504,17 +545,47 @@ ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
 });
 
 const startBackend = async () => {
-  if (app.isPackaged) {
-    await postgresRuntime.start();
-  }
-
+  process.env.FORJARIA_DATABASE_PATH = await getDatabasePath();
   sequelize = require("./backend/config/database");
   const expressApp = require("./backend/app");
-  require("./backend/models/usuarios");
-  require("./backend/models/aprovacoes");
+  const Usuarios = require("./backend/models/usuarios");
+  Aprovacoes = require("./backend/models/aprovacoes");
 
   await sequelize.authenticate();
-  await sequelize.sync();
+  await sequelize.transaction(
+    { type: Transaction.TYPES.IMMEDIATE },
+    async (transaction) => {
+      await sequelize.sync({ transaction });
+      const approvalColumns = await sequelize.query(
+        "PRAGMA table_info('aprovacoes')",
+        { type: QueryTypes.SELECT, transaction },
+      );
+      if (!approvalColumns.some((column) => column.name === "pdfPath")) {
+        await sequelize.query(
+          'ALTER TABLE "aprovacoes" ADD COLUMN "pdfPath" TEXT',
+          { transaction },
+        );
+      }
+      await sequelize.query(
+        'CREATE TABLE IF NOT EXISTS "__legacy_migrations" (source TEXT PRIMARY KEY, migratedAt TEXT NOT NULL, report TEXT NOT NULL)',
+        { transaction },
+      );
+    },
+  );
+  await sequelize.query("PRAGMA journal_mode = WAL");
+
+  if (app.isPackaged) {
+    legacyMigrationReport = await require("./backend/migrations/import-legacy-postgres")(
+      {
+        app,
+        postgresRuntime,
+        sequelize,
+        Usuarios,
+        Aprovacoes,
+        pdfDirectory: (await getPdfSettings()).directory,
+      },
+    );
+  }
 
   backendServer = await new Promise((resolve, reject) => {
     const server = expressApp.listen(0, "127.0.0.1", () => resolve(server));
@@ -588,6 +659,28 @@ app.whenReady().then(async () => {
   try {
     await startBackend();
     await createWindow();
+    if (legacyMigrationReport) {
+      const userChanges = legacyMigrationReport.changedUserIds
+        .map(
+          ({ nome, idAntigo, idNovo }) =>
+            `${nome}: ${idAntigo} → ${idNovo}`,
+        )
+        .join("\n");
+      await dialog.showMessageBox(mainWindow, {
+        type: "info",
+        title: "Migração concluída",
+        message: "Os dados deste perfil foram importados para o banco SQLite compartilhado.",
+        detail: [
+          `Usuários importados: ${legacyMigrationReport.usersImported}`,
+          `Usuários já existentes: ${legacyMigrationReport.usersDeduplicated}`,
+          `Aprovações importadas: ${legacyMigrationReport.approvalsImported}`,
+          `PDFs copiados: ${legacyMigrationReport.pdfsCopied}`,
+          userChanges ? `IDs de usuário ajustados:\n${userChanges}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      });
+    }
   } catch (error) {
     console.error("Falha ao iniciar o aplicativo:", error);
     dialog.showErrorBox(

@@ -1,27 +1,40 @@
 const { Sequelize } = require("sequelize");
 const path = require("node:path");
 
-require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
-
-const dbPort = Number(process.env.DB_PORT || 5432);
-if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
-  throw new Error("DB_PORT deve ser uma porta válida.");
+const storage = process.env.FORJARIA_DATABASE_PATH;
+if (!storage || !path.isAbsolute(storage)) {
+  throw new Error(
+    "O caminho absoluto do banco SQLite não foi configurado.",
+  );
 }
 
-if (process.env.DB_PASSWORD === undefined) {
-  throw new Error("Defina DB_PASSWORD no arquivo .env.");
-}
-
-const sequelize = new Sequelize(
-  process.env.DB_NAME || "usuarios",
-  process.env.DB_USER || "postgres",
-  process.env.DB_PASSWORD,
-  {
-    host: process.env.DB_HOST || "127.0.0.1",
-    dialect: "postgres",
-    port: dbPort,
-    logging: false,
+const sequelize = new Sequelize({
+  dialect: "sqlite",
+  storage,
+  logging: false,
+  pool: {
+    max: 1,
+    min: 0,
+    idle: 10000,
+    acquire: 30000,
   },
-);
+  retry: {
+    match: [/SQLITE_BUSY/, /SQLITE_LOCKED/],
+    max: 5,
+    backoffBase: 100,
+    backoffExponent: 1.5,
+  },
+  hooks: {
+    afterConnect(connection) {
+      connection.configure("busyTimeout", 10000);
+      return new Promise((resolve, reject) => {
+        connection.run("PRAGMA journal_mode = WAL", (error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
+    },
+  },
+});
 
 module.exports = sequelize;

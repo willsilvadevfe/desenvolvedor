@@ -106,6 +106,8 @@ function Usuarios({ onSair }) {
     useState(true);
   const [alterandoDiretorioPdf, setAlterandoDiretorioPdf] = useState(false);
   const [erroDiretorioPdf, setErroDiretorioPdf] = useState("");
+  const [caminhoBanco, setCaminhoBanco] = useState("");
+  const [carregandoBanco, setCarregandoBanco] = useState(true);
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -163,8 +165,35 @@ function Usuarios({ onSair }) {
       }
     };
 
+    const carregarConfiguracaoBanco = async () => {
+      try {
+        if (!window.electronAPI?.banco?.obterConfiguracao) {
+          throw new Error("A configuração do banco não está disponível.");
+        }
+
+        const configuracao =
+          await window.electronAPI.banco.obterConfiguracao();
+        if (typeof configuracao.path !== "string") {
+          throw new Error("O caminho do banco compartilhado é inválido.");
+        }
+
+        if (componenteAtivo) {
+          setCaminhoBanco(configuracao.path);
+        }
+      } catch (error) {
+        if (componenteAtivo) {
+          setErroBackend(error.message);
+        }
+      } finally {
+        if (componenteAtivo) {
+          setCarregandoBanco(false);
+        }
+      }
+    };
+
     carregarUsuarios();
     carregarConfiguracaoPdf();
+    carregarConfiguracaoBanco();
     return () => {
       componenteAtivo = false;
     };
@@ -392,11 +421,29 @@ function Usuarios({ onSair }) {
 
       <section
         className="users__pdf-settings"
+        aria-labelledby="users-database-settings-title"
+      >
+        <div className="users__pdf-settings-copy">
+          <h3 id="users-database-settings-title">Banco compartilhado</h3>
+          <p>Este arquivo é usado por todos os perfis deste computador.</p>
+        </div>
+        <p className="users__pdf-location" role="status">
+          {carregandoBanco
+            ? "Carregando local do banco..."
+            : `Banco: ${caminhoBanco}`}
+        </p>
+      </section>
+
+      <section
+        className="users__pdf-settings"
         aria-labelledby="users-pdf-settings-title"
       >
         <div className="users__pdf-settings-copy">
           <h3 id="users-pdf-settings-title">Local de salvamento dos PDFs</h3>
-          <p>As subpastas do ano e do mês são criadas automaticamente.</p>
+          <p>
+            Esta pasta é compartilhada. Prefira informar uma pasta UNC da rede;
+            as subpastas do ano e do mês são criadas automaticamente.
+          </p>
         </div>
         <button
           type="button"

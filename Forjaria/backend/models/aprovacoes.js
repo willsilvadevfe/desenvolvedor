@@ -22,6 +22,10 @@ const Aprovacoes = sequelize.define("aprovacoes", {
     type: DataTypes.STRING(50),
     allowNull: false,
   },
+  pdfPath: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
 });
 
 module.exports = Aprovacoes;

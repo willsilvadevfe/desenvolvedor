@@ -1,5 +1,4 @@
 const { spawn } = require("node:child_process");
-const { randomBytes } = require("node:crypto");
 const fs = require("node:fs/promises");
 const net = require("node:net");
 const path = require("node:path");
@@ -65,26 +64,26 @@ const createPostgresRuntime = ({ app, safeStorage }) => {
           ),
         );
       });
+    });
 
   const readFileTail = async (filePath, maxBytes = 8000) => {
-      let file;
-      try {
-        file = await fs.open(filePath, "r");
-        const { size } = await file.stat();
-        const length = Math.min(size, maxBytes);
-        const buffer = Buffer.alloc(length);
-        await file.read(buffer, 0, length, size - length);
-        return buffer.toString("utf8").trim();
-      } catch (error) {
-        if (error.code === "ENOENT") {
-          return "";
-        }
-        throw error;
-      } finally {
-        await file?.close();
+    let file;
+    try {
+      file = await fs.open(filePath, "r");
+      const { size } = await file.stat();
+      const length = Math.min(size, maxBytes);
+      const buffer = Buffer.alloc(length);
+      await file.read(buffer, 0, length, size - length);
+      return buffer.toString("utf8").trim();
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return "";
       }
+      throw error;
+    } finally {
+      await file?.close();
+    }
   };
-    });
 
   const pathExists = async (targetPath) => {
     try {
@@ -98,6 +97,11 @@ const createPostgresRuntime = ({ app, safeStorage }) => {
     }
   };
 
+  const hasExistingData = async () =>
+    pathExists(
+      path.join(app.getPath("userData"), "postgres-data", "PG_VERSION"),
+    );
+
   const getCredentials = async () => {
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error(
@@ -110,51 +114,33 @@ const createPostgresRuntime = ({ app, safeStorage }) => {
       "postgres-credentials.json",
     );
 
+    let stored;
     try {
-      const stored = JSON.parse(await fs.readFile(credentialsPath, "utf8"));
-      if (
-        stored.version !== 1 ||
-        typeof stored.adminPassword !== "string" ||
-        typeof stored.appPassword !== "string"
-      ) {
-        throw new Error("O arquivo local de credenciais possui formato inválido.");
-      }
-
-      return {
-        adminPassword: safeStorage.decryptString(
-          Buffer.from(stored.adminPassword, "base64"),
-        ),
-        appPassword: safeStorage.decryptString(
-          Buffer.from(stored.appPassword, "base64"),
-        ),
-      };
+      stored = JSON.parse(await fs.readFile(credentialsPath, "utf8"));
     } catch (error) {
-      if (error.code !== "ENOENT") {
-        throw new Error(
-          `Não foi possível carregar as credenciais locais do banco: ${error.message}`,
-        );
-      }
+      throw new Error(
+        error.code === "ENOENT"
+          ? "As credenciais do PostgreSQL antigo não foram encontradas; os dados não foram alterados."
+          : `Não foi possível carregar as credenciais locais do banco: ${error.message}`,
+      );
     }
 
-    const credentials = {
-      adminPassword: randomBytes(48).toString("base64url"),
-      appPassword: randomBytes(48).toString("base64url"),
-    };
-    const temporaryPath = `${credentialsPath}.${process.pid}.tmp`;
-    const stored = {
-      version: 1,
-      adminPassword: safeStorage
-        .encryptString(credentials.adminPassword)
-        .toString("base64"),
-      appPassword: safeStorage
-        .encryptString(credentials.appPassword)
-        .toString("base64"),
-    };
+    if (
+      stored.version !== 1 ||
+      typeof stored.adminPassword !== "string" ||
+      typeof stored.appPassword !== "string"
+    ) {
+      throw new Error("O arquivo local de credenciais possui formato inválido.");
+    }
 
-    await fs.mkdir(path.dirname(credentialsPath), { recursive: true });
-    await fs.writeFile(temporaryPath, JSON.stringify(stored), { flag: "wx" });
-    await fs.rename(temporaryPath, credentialsPath);
-    return credentials;
+    return {
+      adminPassword: safeStorage.decryptString(
+        Buffer.from(stored.adminPassword, "base64"),
+      ),
+      appPassword: safeStorage.decryptString(
+        Buffer.from(stored.appPassword, "base64"),
+      ),
+    };
   };
 
   const reservePort = () =>
@@ -399,7 +385,7 @@ const createPostgresRuntime = ({ app, safeStorage }) => {
     postgresManaged = false;
   };
 
-  return { start, stop };
+  return { hasExistingData, start, stop };
 };
 
 module.exports = createPostgresRuntime;

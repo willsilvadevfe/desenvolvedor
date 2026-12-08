@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld(
     }),
     banco: Object.freeze({
       criarBackup: () => ipcRenderer.invoke("banco:criar-backup"),
+      obterConfiguracao: () =>
+        ipcRenderer.invoke("banco:obter-configuracao"),
     }),
     pdf: Object.freeze({
       obterConfiguracao: () => ipcRenderer.invoke("pdf:configuracao"),

@@ -19,6 +19,7 @@
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1",
     "sweetalert2": "^11.26.26"
   },
   "devDependencies": {
@@ -40,6 +41,7 @@
       "main.js",
       "preload.js",
       "postgres-runtime.js",
+      "shared-storage.js",
       "backend/**/*",
       "frontend/sistema/dist/**/*",
       "package.json",
@@ -72,7 +74,8 @@
       ]
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "allowElevation": false,
       "createDesktopShortcut": true,

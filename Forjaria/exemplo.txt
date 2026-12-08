@@ -1,6 +1,437 @@
-Nosso SoldaPorFriccao.jsx está pronto, que faça a mesma funcionalidade e estrutura do PDF da página para o componente Forjar.jsx, dentro de src/assets/img estão todas a imagens de todas as máquinas, vamos colocar a img Forjar.png e criar o PDF com a mesma funcionalidade do SoldaPorFriccao.jsx para o Forjar.jsx. Lembrando que para esse equipamento vamos ter diversos inputs preenchidos então temos que garantir que todos sejam inseridos corretamente no campo de "Caracteristicas Avaliadas". Quando o operador adicionar "Medições adicionais" esse label e valor deve ser inseridos no PDF da aprovação, então ajuste para caber tudo.
+# PROJETO ELECTRON — CENTRALIZAÇÃO DO POSTGRESQL E COMPARTILHAMENTO DO BANCO ENTRE USUÁRIOS DO WINDOWS
+Precisamos realizar uma alteração importante na arquitetura do nosso projeto antes de gerar um novo BUILD e instalador do Electron.
 
+Leia atentamente todas as instruções antes de modificar qualquer arquivo.
 
+A prioridade principal é permitir que aproximadamente 3 usuários, cada um utilizando sua própria conta do Windows no mesmo computador físico da empresa, utilizem exatamente o mesmo banco de dados PostgreSQL.
 
+**RESTRIÇÃO ABSOLUTA: NÃO PODEMOS SOLICITAR PRIVILÉGIOS DE ADMINISTRADOR DO WINDOWS EM NENHUMA ETAPA DA INSTALAÇÃO, CONFIGURAÇÃO OU UTILIZAÇÃO DO APLICATIVO.**
 
-Em Registro.jsx, preciso que a cada 20 aprovações, me de a opção de mudar de página, para o scroll não ficar muito grande. Faça um estilização de cor no Header da tabela e no campo ID, coloque funcionalidade nos botões "Filtrar" e "Exportar"
+---
+
+# 1. CONTEXTO DO PROJETO
+Nosso aplicativo foi desenvolvido utilizando:
+
+- Electron
+- React
+- Node.js
+- Express
+- Sequelize
+- PostgreSQL
+- pgAdmin para gerenciamento do banco durante o desenvolvimento.
+O banco de dados possui tabelas como:
+
+- `usuarios`
+- `aprovacoes`
+O projeto já foi testado no computador da empresa e funcionou corretamente.
+
+Entretanto, identificamos um problema na utilização por diferentes contas do Windows.
+
+O aplicativo é instalado separadamente em cada perfil de usuário. Atualmente, cada instalação aparentemente utiliza uma instância ou diretório de dados independente do PostgreSQL.
+
+Isso faz com que os registros cadastrados por um usuário não apareçam para os demais.
+
+Precisamos corrigir definitivamente esse comportamento.
+
+# 2. CENÁRIO REAL DA EMPRESA
+O ambiente de utilização é o seguinte:
+
+- Existe um único computador físico.
+- Aproximadamente 3 funcionários utilizam esse computador.
+- Cada funcionário possui sua própria conta do Windows.
+- Cada conta possui seu próprio desktop, documentos e diretórios de usuário.
+- Todos possuem acesso às unidades de rede compartilhadas da empresa:
+
+- L:/
+- N:/
+- S:/
+- Os usuários utilizam o aplicativo em horários diferentes.
+- Todos precisam acessar os mesmos dados cadastrados no sistema.
+Não queremos que cada usuário tenha um banco independente.
+
+Queremos um único banco de dados compartilhado.
+
+# 3. REQUISITO MAIS IMPORTANTE: NÃO SOLICITAR ADMINISTRADOR
+Essa exigência é obrigatória e não pode ser ignorada.
+
+O aplicativo deverá ser instalado, configurado e utilizado por usuários comuns do Windows.
+
+Não queremos:
+
+- Solicitação de autorização do administrador.
+- Solicitação de senha administrativa.
+- Elevação de privilégios UAC.
+- Execução como administrador.
+- Instalação de serviços do Windows que exijam elevação.
+- Alterações em diretórios protegidos do Windows.
+- Instalação em Program Files caso exija permissões administrativas.
+- Modificações administrativas no registro do Windows.
+- Dependência de instalação manual de Node.js, PostgreSQL ou outras ferramentas na máquina de destino.
+Verifique também se o manifesto e a configuração do Electron estão utilizando `requireAdministrator`. Caso estejam, ajuste para execução como usuário comum, mantendo o nível de execução compatível com uma aplicação padrão.
+
+**Não adianta criar um instalador que não solicita administrador se posteriormente o aplicativo solicitar elevação para iniciar o PostgreSQL. Isso também não será permitido.**
+
+# 4. ARQUITETURA DO BANCO DE DADOS
+Precisamos encontrar uma solução que permita que as três contas do Windows utilizem exatamente a mesma instância PostgreSQL.
+
+Analise cuidadosamente duas possibilidades.
+
+## OPÇÃO A — PostgreSQL portátil
+Verifique a possibilidade de utilizar uma distribuição portátil do PostgreSQL, executada diretamente de um diretório com permissões de leitura e escrita para os usuários comuns.
+
+Requisitos:
+
+- Não utilizar instalação tradicional do PostgreSQL.
+- Não depender de serviço Windows que exija privilégios administrativos.
+- Não depender de instalação administrativa.
+- Manter os arquivos do banco em um único diretório compartilhado e persistente.
+- Utilizar uma única instância PostgreSQL.
+- Garantir que somente um processo PostgreSQL seja responsável pelo banco.
+- Permitir que todas as contas do Windows se conectem à mesma instância.
+- Garantir inicialização e encerramento controlados.
+- Evitar que duas sessões iniciem simultaneamente servidores PostgreSQL independentes.
+- Garantir que o banco continue disponível mesmo após fechar e abrir novamente o aplicativo.
+- Preservar todos os dados após reiniciar o computador.
+ATENÇÃO:
+
+Não basta colocar o PostgreSQL dentro da pasta de instalação de cada usuário.
+
+Também não basta colocar o diretório `data` em uma pasta compartilhada e apontar várias instalações para ele.
+
+O PostgreSQL precisa ser executado como um servidor único, com controle de processos, bloqueios e persistência corretos.
+
+Não colocar os arquivos internos do PostgreSQL diretamente nas unidades de rede L:/, N:/ ou S:/.
+
+## OPÇÃO B — PostgreSQL centralizado em servidor
+Verifique também a possibilidade de utilizar um servidor PostgreSQL centralizado, caso a infraestrutura da empresa disponibilize um servidor apropriado.
+
+Nesse cenário:
+
+- O PostgreSQL fica instalado e executando em um servidor.
+- As três contas do Windows utilizam a mesma conexão.
+- Todas as instalações do Electron acessam o mesmo banco.
+- O Sequelize continua realizando as operações normalmente.
+- Não existe necessidade de instalar PostgreSQL em cada conta do Windows.
+Essa opção deve ser considerada mesmo que exija uma configuração inicial da infraestrutura por parte da empresa, desde que os usuários finais não precisem de privilégios administrativos.
+
+## ESCOLHA DA ARQUITETURA
+Compare as duas possibilidades.
+
+Considere:
+
+- Ausência total de privilégios administrativos.
+- Funcionamento entre diferentes contas do Windows.
+- Persistência dos dados.
+- Inicialização automática.
+- Controle de processos.
+- Integridade do banco.
+- Facilidade de manutenção.
+- Compatibilidade com Electron.
+- Possibilidade de expansão futura.
+Escolha a arquitetura tecnicamente mais adequada.
+
+Se nenhuma das alternativas puder ser implementada com segurança e confiabilidade no ambiente atual, explique o motivo antes de realizar alterações.
+
+Não implemente uma solução improvisada apenas para atender aparentemente aos requisitos.
+
+# 5. CONEXÃO DO SEQUELIZE
+Analise os arquivos atuais de configuração do Sequelize e do PostgreSQL.
+
+Precisamos garantir que todas as instalações do aplicativo utilizem a mesma conexão.
+
+Verifique:
+
+- Host.
+- Porta.
+- Nome do banco.
+- Usuário.
+- Senha.
+- Configuração do pool de conexões.
+- Inicialização do Sequelize.
+- Tratamento de erros.
+- Reconexão quando o banco estiver temporariamente indisponível.
+Se for utilizado PostgreSQL portátil, todas as instâncias do Electron deverão se conectar ao mesmo servidor PostgreSQL local.
+
+Se for utilizado servidor centralizado, todas deverão utilizar o mesmo endereço de servidor.
+
+Não criar configurações de conexão diferentes para cada perfil do Windows.
+
+Não utilizar um banco SQLite ou arquivos JSON como substitutos do PostgreSQL.
+
+# 6. EXPRESS E INICIALIZAÇÃO DO BACKEND
+Analise como o Express é inicializado atualmente pelo Electron.
+
+O projeto precisa continuar utilizando:
+
+- Express para as rotas.
+- Sequelize para comunicação com o banco.
+- PostgreSQL como banco de dados.
+Verifique especialmente:
+
+1. Como o backend é iniciado pelo `main.js`.
+2. Como o Express é encerrado.
+3. Como o Electron controla o ciclo de vida do backend.
+4. Se existem conflitos de portas entre diferentes sessões do Windows.
+5. Se cada abertura do aplicativo tenta inicializar novamente o PostgreSQL.
+6. Se o fechamento de uma instância do Electron pode interromper o banco enquanto outra conta está utilizando o sistema.
+IMPORTANTE:
+
+Se o aplicativo iniciar um Express local em cada sessão do Windows, avalie se a porta utilizada pode gerar conflitos.
+
+Não permitir que o fechamento de uma instância do aplicativo encerre um servidor PostgreSQL que esteja sendo utilizado por outra sessão.
+
+Se necessário, proponha uma arquitetura de backend independente do ciclo de vida de cada janela Electron.
+
+Não alterar desnecessariamente a estrutura atual do projeto.
+
+# 7. SINCRONIZAÇÃO DAS TABELAS E PRESERVAÇÃO DOS DADOS
+Analise como as tabelas são criadas atualmente.
+
+Precisamos garantir que:
+
+- As tabelas `usuarios` e `aprovacoes` sejam preservadas.
+- Os relacionamentos existentes continuem funcionando.
+- Os registros existentes não sejam apagados.
+- Não sejam criados bancos independentes.
+- Não sejam criadas tabelas duplicadas.
+- As alterações futuras de estrutura sejam controladas.
+Verifique o uso de:
+
+- `sequelize.sync()`
+- Models.
+- Migrations.
+- Chaves primárias.
+- Chaves estrangeiras.
+- Índices.
+- Relacionamentos.
+Não utilizar `force: true`.
+
+Não executar comandos que apaguem e recriem tabelas automaticamente.
+
+Não substituir o banco atual sem antes verificar como preservar os registros existentes.
+
+Caso seja necessário migrar os dados, elaborar um procedimento que preserve integralmente os registros e permita validar a migração antes de remover qualquer banco antigo.
+
+# 8. COMPARTILHAMENTO DOS PDFs
+Além do banco de dados, precisamos centralizar os arquivos PDF gerados pelas aprovações.
+
+Atualmente temos acesso às unidades de rede:
+
+- L:/
+- N:/
+- S:/
+Quero que todos os usuários consigam acessar os mesmos PDFs.
+
+Analise a melhor forma de configurar o diretório de armazenamento.
+
+Requisitos:
+
+- Todos os usuários devem utilizar o mesmo diretório.
+- Os PDFs gerados por qualquer usuário deverão ficar disponíveis para os demais.
+- Não salvar os arquivos exclusivamente no Desktop ou Documentos de cada usuário.
+- Verificar se é melhor utilizar o caminho UNC do servidor em vez das letras das unidades de rede.
+- Verificar se a pasta possui permissões de leitura e gravação para todos os usuários.
+- Preservar a funcionalidade atual de geração de PDFs.
+Não confundir a pasta de PDFs com o diretório interno de dados do PostgreSQL.
+
+São componentes independentes.
+
+# 9. INTERFACE DO SISTEMA
+Analise o componente `Usuarios.jsx` e verifique se existe necessidade de disponibilizar alguma configuração para o caminho de armazenamento dos PDFs.
+
+Caso seja necessário, implemente uma configuração simples e funcional.
+
+Não precisamos criar opções para alterar o diretório interno do PostgreSQL pela interface.
+
+A localização e inicialização do banco devem ser controladas pela arquitetura do aplicativo, não por configurações manuais feitas pelos funcionários.
+
+Não modificar o layout ou outras funcionalidades do frontend sem necessidade.
+
+# 10. INSTALADOR ELECTRON E BUILD
+Analise toda a configuração atual de build e instalação.
+
+Verifique:
+
+- `package.json`
+- `main.js`
+- Configurações do Electron Builder, caso utilizado.
+- Configuração NSIS.
+- Scripts de instalação.
+- Scripts de inicialização.
+- Configuração do PostgreSQL.
+- Arquivos `.env`.
+- Estrutura de diretórios.
+- Configurações de empacotamento.
+Precisamos gerar um novo instalador `.exe` que funcione em contas comuns do Windows.
+
+Requisitos:
+
+1. Não solicitar privilégios administrativos.
+2. Instalar o aplicativo em um diretório permitido ao usuário.
+3. Incluir todas as dependências necessárias.
+4. Não exigir Node.js instalado na máquina de destino.
+5. Não exigir PostgreSQL instalado manualmente na máquina de destino, caso a opção portátil seja escolhida.
+6. Não instalar uma instância PostgreSQL independente para cada conta.
+7. Não apagar o banco durante atualizações do aplicativo.
+8. Não apagar os dados durante a desinstalação.
+9. Não solicitar configuração manual de caminhos para cada usuário.
+10. Garantir que todas as instalações utilizem a mesma configuração do banco.
+Se for necessária uma etapa inicial de configuração, ela deverá respeitar integralmente a restrição de não solicitar privilégios administrativos.
+
+# 11. TESTES OBRIGATÓRIOS
+Após implementar, precisamos validar os seguintes cenários.
+
+**TESTE 1 — PRIMEIRO USUÁRIO**
+
+Entrar na conta do Windows do usuário 1.
+
+Abrir o aplicativo.
+
+Cadastrar uma aprovação.
+
+Verificar se o registro foi salvo no banco compartilhado.
+
+**TESTE 2 — SEGUNDO USUÁRIO**
+
+Sair da primeira conta.
+
+Entrar na conta do usuário 2.
+
+Abrir o aplicativo.
+
+Verificar se a aprovação cadastrada pelo usuário 1 aparece normalmente.
+
+Cadastrar uma nova aprovação.
+
+**TESTE 3 — TERCEIRO USUÁRIO**
+
+Entrar na conta do usuário 3.
+
+Abrir o aplicativo.
+
+Verificar se as duas aprovações anteriores estão disponíveis.
+
+Cadastrar uma terceira aprovação.
+
+**TESTE 4 — PERSISTÊNCIA**
+
+Reiniciar o computador.
+
+Entrar em qualquer uma das contas.
+
+Abrir o aplicativo.
+
+Verificar se todos os registros continuam disponíveis.
+
+**TESTE 5 — PDF**
+
+Gerar PDFs nas três contas.
+
+Verificar se todos estão sendo salvos no mesmo diretório compartilhado.
+
+Verificar se os usuários conseguem abrir os arquivos uns dos outros.
+
+**TESTE 6 — INTEGRIDADE**
+
+Verificar se não existem bancos duplicados.
+
+Verificar se todos os registros estão no mesmo banco PostgreSQL.
+
+Verificar se não existem processos PostgreSQL independentes e desnecessários.
+
+**TESTE 7 — PERMISSÕES**
+
+Executar o instalador em uma conta comum do Windows.
+
+Verificar se nenhuma solicitação de administrador aparece.
+
+Abrir, utilizar e fechar o aplicativo sem elevação de privilégios.
+
+# 12. PRESERVAÇÃO DO PROJETO
+Não queremos reconstruir o projeto do zero.
+
+Preserve:
+
+- Estrutura atual de pastas.
+- Componentes React.
+- Telas existentes.
+- Funcionalidades.
+- Models.
+- Rotas.
+- Relacionamentos.
+- Geração de PDFs.
+- Estilização.
+- Dependências que continuam necessárias.
+Modifique somente os arquivos necessários para alcançar o objetivo.
+
+Não remova funcionalidades que já estão funcionando.
+
+Não invente funcionalidades adicionais.
+
+Não altere o comportamento do sistema sem necessidade.
+
+# 13. ETAPAS DE EXECUÇÃO
+Quero que você trabalhe seguindo esta ordem:
+
+**ETAPA 1 — DIAGNÓSTICO**
+
+Analise o projeto inteiro e identifique a causa do problema atual.
+
+Apresente os arquivos responsáveis pela instalação, inicialização e conexão do PostgreSQL.
+
+**ETAPA 2 — PROPOSTA TÉCNICA**
+
+Compare PostgreSQL portátil e servidor centralizado.
+
+Escolha a melhor arquitetura considerando a restrição de não solicitar administrador.
+
+Explique como os três usuários utilizarão o mesmo banco.
+
+Não faça alterações nesta etapa.
+
+**ETAPA 3 — IMPLEMENTAÇÃO**
+
+Após apresentar a estratégia, realize as alterações necessárias.
+
+Preserve todos os dados e funcionalidades existentes.
+
+**ETAPA 4 — VALIDAÇÃO**
+
+Verifique a conexão com o PostgreSQL, o funcionamento do Express, o Sequelize, o compartilhamento dos registros e os PDFs.
+
+**ETAPA 5 — BUILD**
+
+Prepare o novo BUILD e instalador `.exe`.
+
+Não considere o projeto concluído apenas porque o BUILD foi gerado. A arquitetura precisa atender aos testes de compartilhamento entre as contas do Windows.
+
+**ETAPA 6 — RELATÓRIO FINAL**
+
+Apresente:
+
+- Arquitetura escolhida.
+- Arquivos modificados.
+- Como funciona o compartilhamento do banco.
+- Onde os dados são armazenados.
+- Como os PDFs são compartilhados.
+- Como instalar o aplicativo nas três contas.
+- Como atualizar o aplicativo sem perder dados.
+- Como fazer backup e restaurar o banco.
+- Resultado dos testes realizados.
+- Limitações que ainda dependem da infraestrutura da empresa.
+
+---
+
+# OBJETIVO FINAL
+Precisamos entregar um aplicativo Electron que funcione nas três contas do Windows, utilizando:
+
+- UM ÚNICO BANCO POSTGRESQL.
+- UMA ÚNICA BASE DE DADOS COMPARTILHADA.
+- UM ÚNICO CONJUNTO DE REGISTROS.
+- UMA PASTA COMPARTILHADA PARA OS PDFs.
+- INSTALAÇÕES INDEPENDENTES DO APLICATIVO, MAS CONECTADAS AO MESMO BANCO.
+**RESTRIÇÃO INEGOCIÁVEL: NENHUMA ETAPA PODE SOLICITAR PRIVILÉGIOS OU AUTORIZAÇÃO DO ADMINISTRADOR DO WINDOWS.**
+
+Priorize uma solução tecnicamente correta, estável, simples de manter e compatível com o ambiente real da empresa.
+
+Não faça alterações destrutivas e não descarte os dados existentes.
