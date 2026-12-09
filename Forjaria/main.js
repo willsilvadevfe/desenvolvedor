@@ -1,40 +1,37 @@
 const path = require("node:path");
 const fs = require("node:fs/promises");
-const { execFile } = require("node:child_process");
-const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
-const { promisify } = require("node:util");
-const { QueryTypes, Transaction } = require("sequelize");
+const { Sequelize, QueryTypes, Transaction } = require("sequelize");
 const {
   app,
   BrowserWindow,
   dialog,
   ipcMain,
-  safeStorage,
   shell,
 } = require("electron");
-const createPostgresRuntime = require("./postgres-runtime");
 const {
   getMachineDataDirectory,
   getPdfSettingsPath,
   getDefaultPdfDirectory,
 } = require("./shared-storage");
+const {
+  DATABASE_FILE_NAME,
+  getConfigPath,
+  validateDirectory,
+  readDatabaseConfig,
+  saveDatabaseConfig,
+} = require("./sqlite-storage");
 
 app.setName("Forjaria");
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
-if (!gotSingleInstanceLock) {
-  app.quit();
-}
 let mainWindow;
 let backendServer;
 let backendUrl;
 let sequelize;
 let Aprovacoes;
 let isQuitting = false;
+let isBackendLeader = false;
 let pdfSettingsWriteQueue = Promise.resolve();
-let legacyMigrationReport;
-const execFileAsync = promisify(execFile);
-const postgresRuntime = createPostgresRuntime({ app, safeStorage });
+const LOCAL_BACKEND_PORT = 31871;
 
 const assertTrustedSender = (event) => {
   if (
@@ -61,149 +58,84 @@ const requestBackend = async (endpoint, options) => {
   return result;
 };
 
-const getDatabaseSettingsPath = () =>
-  path.join(getMachineDataDirectory(), "database-settings.json");
-
-const getDatabasePath = async () => {
-  if (!app.isPackaged) {
-    const storage = path.join(app.getPath("userData"), "forjaria.sqlite");
-    await fs.mkdir(path.dirname(storage), { recursive: true });
-    return storage;
-  }
-
-  const machineDataDirectory = getMachineDataDirectory();
-  await fs.mkdir(machineDataDirectory, { recursive: true });
-
-  let settings;
+const validateDatabaseFile = async (databasePath) => {
   try {
-    settings = JSON.parse(
-      await fs.readFile(getDatabaseSettingsPath(), "utf8"),
-    );
+    await fs.access(databasePath);
   } catch (error) {
-    if (error.code !== "ENOENT") {
-      throw new Error(`Não foi possível carregar o local do banco: ${error.message}`);
-    }
-
-    const result = await dialog.showOpenDialog({
-      title: "Escolha a pasta local compartilhada para o banco",
-      defaultPath: path.dirname(machineDataDirectory),
-      properties: ["openDirectory", "createDirectory"],
-    });
-    const baseDirectory =
-      result.canceled || result.filePaths.length === 0
-        ? path.dirname(machineDataDirectory)
-        : result.filePaths[0];
-    const dataDirectory = path.join(baseDirectory, "Forjaria");
-    await assertLocalDatabaseDirectory(dataDirectory);
-    await fs.mkdir(dataDirectory, { recursive: true });
-    await grantSharedDatabasePermissions(dataDirectory);
-
-    const temporaryPath = `${getDatabaseSettingsPath()}.${process.pid}.tmp`;
-    const initialSettings = { version: 1, directory: dataDirectory };
-    try {
-      await fs.writeFile(temporaryPath, JSON.stringify(initialSettings), {
-        flag: "wx",
-      });
-      await fs.link(temporaryPath, getDatabaseSettingsPath());
-      settings = initialSettings;
-    } catch (writeError) {
-      if (writeError.code !== "EEXIST") {
-        await fs.rm(temporaryPath, { force: true });
-        throw writeError;
-      }
-      settings = JSON.parse(
-        await fs.readFile(getDatabaseSettingsPath(), "utf8"),
+    if (error.code === "ENOENT") {
+      throw new Error(
+        `O banco configurado não foi encontrado: ${databasePath}`,
       );
-    } finally {
-      await fs.rm(temporaryPath, { force: true });
     }
-  }
-
-  if (
-    !settings ||
-    settings.version !== 1 ||
-    typeof settings.directory !== "string" ||
-    !path.isAbsolute(settings.directory)
-  ) {
-    throw new Error("A configuração compartilhada do banco é inválida.");
-  }
-
-  await assertLocalDatabaseDirectory(settings.directory);
-  await fs.mkdir(settings.directory, { recursive: true });
-  await ensureSharedDirectoryWritable(settings.directory);
-  return path.join(settings.directory, "forjaria.sqlite");
-};
-
-const assertLocalDatabaseDirectory = async (directory) => {
-  if (process.platform !== "win32") return;
-
-  const root = path.parse(path.resolve(directory)).root;
-  if (!/^[a-zA-Z]:\\$/.test(root)) {
     throw new Error(
-      "O banco SQLite precisa ficar em um disco local, não em um caminho de rede.",
+      `Não foi possível acessar o banco SQLite: ${databasePath}. ${error.message}`,
     );
   }
 
-  const drive = root.slice(0, 2);
-  const command = [
-    "$volume = Get-CimInstance Win32_LogicalDisk -Filter",
-    `"DeviceID='${drive}'";`,
-    "if ($null -eq $volume -or $volume.DriveType -ne 3) { exit 1 }",
-  ].join(" ");
-
+  const checkSequelize = new Sequelize({
+    dialect: "sqlite",
+    storage: databasePath,
+    logging: false,
+  });
   try {
-    await execFileAsync("powershell.exe", [
-      "-NoLogo",
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      command,
-    ]);
-  } catch {
-    throw new Error(
-      "Escolha uma pasta em um disco local fixo. Unidades de rede não são suportadas para o arquivo SQLite.",
-    );
-  }
-};
-
-const grantSharedDatabasePermissions = async (directory) => {
-  if (process.platform !== "win32") return;
-  const icacls = path.join(
-    process.env.SystemRoot || "C:\\Windows",
-    "System32",
-    "icacls.exe",
-  );
-  try {
-    await execFileAsync(icacls, [
-      directory,
-      "/grant",
-      "*S-1-5-32-545:(OI)(CI)M",
-    ]);
-    const databasePath = path.join(directory, "forjaria.sqlite");
-    try {
-      await fs.access(databasePath);
-      await execFileAsync(icacls, [
-        databasePath,
-        "/grant",
-        "*S-1-5-32-545:M",
-      ]);
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+    await checkSequelize.authenticate();
+    await checkSequelize.query("PRAGMA foreign_keys = ON");
+    await checkSequelize.query("PRAGMA busy_timeout = 15000");
+    const result = await checkSequelize.query("PRAGMA integrity_check", {
+      type: QueryTypes.SELECT,
+    });
+    if (!result.length || result[0].integrity_check !== "ok") {
+      throw new Error(
+        `O banco SQLite está corrompido: ${databasePath}`,
+      );
     }
   } catch (error) {
+    if (/corrompido|não foi encontrado|não foi possível acessar/i.test(error.message)) {
+      throw error;
+    }
     throw new Error(
-      `Não foi possível conceder acesso ao banco às contas comuns do computador. Escolha uma pasta compartilhada gravável. ${error.message}`,
+      `Não foi possível abrir o banco SQLite. Ele pode estar bloqueado ou corrompido: ${databasePath}. ${error.message}`,
     );
+  } finally {
+    await checkSequelize.close();
   }
 };
 
-const ensureSharedDirectoryWritable = async (directory) => {
-  const testPath = path.join(directory, `.forjaria-write-${process.pid}.tmp`);
-  try {
-    await fs.writeFile(testPath, "");
-  } finally {
-    await fs.rm(testPath, { force: true });
+const selectInitialDatabase = async () => {
+  const selection = await dialog.showOpenDialog({
+    title: "Configuração do banco de dados",
+    message:
+      "Selecione a pasta onde deseja armazenar os dados do Sistema Forjaria. Essa localização será utilizada nas próximas execuções.",
+    buttonLabel: "Selecionar pasta",
+    properties: ["openDirectory", "createDirectory"],
+  });
+
+  if (selection.canceled || selection.filePaths.length === 0) {
+    throw new Error("A pasta do banco de dados não foi selecionada.");
   }
+
+  const directory = await validateDirectory(selection.filePaths[0], {
+    create: true,
+  });
+  return path.join(directory, DATABASE_FILE_NAME);
+};
+
+const createConsistentBackup = async (databasePath) => {
+  const directory = path.dirname(databasePath);
+  const backupDirectory = path.join(directory, "backups");
+  await fs.mkdir(backupDirectory, { recursive: true });
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const backupPath = path.join(
+    backupDirectory,
+    `forjaria-${timestamp}.sqlite`,
+  );
+  const temporaryPath = `${backupPath}.${process.pid}.tmp`;
+  await sequelize.query(
+    `VACUUM INTO '${temporaryPath.replace(/'/g, "''")}'`,
+  );
+  await validateDatabaseFile(temporaryPath);
+  await fs.rename(temporaryPath, backupPath);
+  return backupPath;
 };
 
 const readPdfSettings = async () => {
@@ -392,31 +324,139 @@ ipcMain.handle("banco:criar-backup", async (event) => {
     return { canceled: true };
   }
 
-  const temporaryPath = `${result.filePath}.${process.pid}.${randomUUID()}.tmp`;
-
-  try {
-    await sequelize.query(
-      `VACUUM INTO '${temporaryPath.replace(/'/g, "''")}'`,
-    );
-    await fs.rename(temporaryPath, result.filePath);
-  } catch (error) {
-    try {
-      await fs.rm(temporaryPath, { force: true });
-    } catch (cleanupError) {
-      console.error(
-        "Não foi possível remover o backup temporário:",
-        cleanupError,
-      );
-    }
-    throw new Error(`Não foi possível criar o backup: ${error.message}`);
-  }
-
-  return { canceled: false, filePath: result.filePath };
+  return requestBackend("/banco/backup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ destination: result.filePath }),
+  });
 });
 
 ipcMain.handle("banco:obter-configuracao", (event) => {
   assertTrustedSender(event);
   return { path: process.env.FORJARIA_DATABASE_PATH };
+});
+
+ipcMain.handle("banco:abrir-pasta", async (event) => {
+  assertTrustedSender(event);
+  const databasePath = process.env.FORJARIA_DATABASE_PATH;
+  if (typeof databasePath !== "string" || !path.isAbsolute(databasePath)) {
+    throw new Error("A localização atual do banco é inválida.");
+  }
+  await fs.mkdir(path.dirname(databasePath), { recursive: true });
+  const error = await shell.openPath(path.dirname(databasePath));
+  if (error) {
+    throw new Error(`Não foi possível abrir a pasta do banco: ${error}`);
+  }
+});
+
+ipcMain.handle("banco:alterar-localizacao", async (event) => {
+  assertTrustedSender(event);
+  if (!isBackendLeader || !sequelize) {
+    throw new Error(
+      "Esta alteração deve ser feita na instância que está executando o backend. Feche as outras janelas e tente novamente.",
+    );
+  }
+
+  const selection = await dialog.showOpenDialog(mainWindow, {
+    title: "Alterar localização do banco",
+    buttonLabel: "Usar esta pasta",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (selection.canceled || selection.filePaths.length === 0) {
+    return { canceled: true };
+  }
+
+  const directory = await validateDirectory(selection.filePaths[0], {
+    create: true,
+  });
+  const destinationPath = path.join(directory, DATABASE_FILE_NAME);
+  const currentPath = process.env.FORJARIA_DATABASE_PATH;
+
+  if (path.resolve(destinationPath) === path.resolve(currentPath)) {
+    return { canceled: false, unchanged: true, path: currentPath };
+  }
+
+  const currentBackupPath = await createConsistentBackup(currentPath);
+
+  let destinationExists = true;
+  try {
+    await fs.access(destinationPath);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      destinationExists = false;
+    } else {
+      throw new Error(
+        `Não foi possível verificar o banco de destino: ${error.message}`,
+      );
+    }
+  }
+
+  if (destinationExists) {
+    const confirmation = await dialog.showMessageBox(mainWindow, {
+      type: "warning",
+      title: "Banco existente",
+      message: "Já existe um banco SQLite nesta pasta.",
+      detail: "Deseja utilizar este banco existente?",
+      buttons: ["Usar este banco", "Cancelar"],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    if (confirmation.response !== 0) {
+      return { canceled: true };
+    }
+    await validateDatabaseFile(destinationPath);
+  } else {
+    const choice = await dialog.showMessageBox(mainWindow, {
+      type: "question",
+      title: "Novo banco",
+      message: "Não existe um banco SQLite nesta pasta.",
+      detail: "Como deseja continuar?",
+      buttons: [
+        "Migrar o banco atual",
+        "Iniciar banco vazio",
+        "Cancelar",
+      ],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (choice.response === 2) {
+      return { canceled: true };
+    }
+
+    if (choice.response === 0) {
+      await fs.copyFile(currentBackupPath, destinationPath);
+      await validateDatabaseFile(destinationPath);
+    } else {
+      const emptyDatabase = new Sequelize({
+        dialect: "sqlite",
+        storage: destinationPath,
+        logging: false,
+      });
+      try {
+        await emptyDatabase.authenticate();
+        await emptyDatabase.query("PRAGMA foreign_keys = ON");
+        await emptyDatabase.query("PRAGMA busy_timeout = 15000");
+      } finally {
+        await emptyDatabase.close();
+      }
+      await validateDatabaseFile(destinationPath);
+    }
+  }
+
+  await saveDatabaseConfig(app, destinationPath);
+
+  if (backendServer) {
+    await new Promise((resolve, reject) => {
+      backendServer.close((error) => (error ? reject(error) : resolve()));
+    });
+    backendServer = null;
+  }
+  await sequelize.close();
+  sequelize = null;
+
+  app.relaunch();
+  app.exit(0);
+  return { canceled: false, path: destinationPath, requiresRestart: true };
 });
 
 ipcMain.handle("pdf:configuracao", async (event) => {
@@ -454,7 +494,7 @@ ipcMain.handle("pdf:selecionar-diretorio", async (event) => {
   if (!selectedStats.isDirectory()) {
     throw new Error("O local selecionado não é uma pasta.");
   }
-  await ensureSharedDirectoryWritable(selectedDirectory);
+  await validateDirectory(selectedDirectory, { create: true });
 
   const updatedSettings = await updatePdfSettings((current) => ({
     ...current,
@@ -479,11 +519,9 @@ ipcMain.handle("pdf:abrir", async (event, aprovacaoId) => {
     throw new Error("ID de aprovação inválido.");
   }
 
-  const aprovacao = await Aprovacoes.findByPk(aprovacaoId);
-  const caminhoPdf = aprovacao?.pdfPath;
-  if (typeof caminhoPdf !== "string" || !path.isAbsolute(caminhoPdf)) {
-    throw new Error("Esta aprovação ainda não possui um PDF compartilhado.");
-  }
+  const { pdfPath: caminhoPdf } = await requestBackend(
+    `/aprovacoes/${aprovacaoId}/pdf`,
+  );
 
   await fs.access(caminhoPdf);
   const error = await shell.openPath(caminhoPdf);
@@ -520,15 +558,14 @@ ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
     marginsType: 0,
   });
   await fs.writeFile(caminhoPdf, conteudoPdf);
-  const [updated] = await Aprovacoes.update(
-    { pdfPath: caminhoPdf },
-    { where: { id: dadosPdf.aprovacaoId } },
+  await requestBackend(
+    `/aprovacoes/${dadosPdf.aprovacaoId}/pdf`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pdfPath: caminhoPdf }),
+    },
   );
-  if (!updated) {
-    throw new Error(
-      "O PDF foi salvo, mas a aprovação não foi encontrada no banco compartilhado.",
-    );
-  }
 
   const resultadoImpressao = await new Promise((resolve) => {
     event.sender.print(
@@ -545,13 +582,65 @@ ipcMain.handle("pdf:salvar-e-imprimir", async (event, dadosPdf) => {
 });
 
 const startBackend = async () => {
-  process.env.FORJARIA_DATABASE_PATH = await getDatabasePath();
+  let databaseConfig = await readDatabaseConfig(app);
+  let databasePath;
+
+  if (!databaseConfig) {
+    databasePath = await selectInitialDatabase();
+    process.env.FORJARIA_DATABASE_PATH = databasePath;
+  } else {
+    databasePath = databaseConfig.databasePath;
+    await validateDirectory(path.dirname(databasePath), { create: false });
+
+    try {
+      await fs.access(databasePath);
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        throw new Error(
+          `O banco configurado anteriormente não foi encontrado: ${databasePath}. Nenhum banco vazio foi criado.`,
+        );
+      }
+      throw new Error(
+        `Não foi possível acessar o banco configurado: ${databasePath}. ${error.message}`,
+      );
+    }
+
+    await validateDatabaseFile(databasePath);
+    process.env.FORJARIA_DATABASE_PATH = databasePath;
+  }
+
+  const existingBackendUrl = `http://127.0.0.1:${LOCAL_BACKEND_PORT}`;
+  try {
+    const existingResponse = await fetch(`${existingBackendUrl}/health`);
+    if (existingResponse.ok) {
+      const health = await existingResponse.json();
+      if (health.service === "forjaria-backend") {
+        if (
+          typeof health.databasePath !== "string" ||
+          path.resolve(health.databasePath) !== path.resolve(databasePath)
+        ) {
+          throw new Error(
+            "Existe outro processo usando uma localização diferente do banco. Feche todas as instâncias do aplicativo antes de continuar.",
+          );
+        }
+        backendUrl = `${existingBackendUrl}/api`;
+        return;
+      }
+    }
+  } catch {
+    // No backend from another process is active; this process will start it.
+  }
+
+  isBackendLeader = true;
   sequelize = require("./backend/config/database");
   const expressApp = require("./backend/app");
   const Usuarios = require("./backend/models/usuarios");
   Aprovacoes = require("./backend/models/aprovacoes");
 
   await sequelize.authenticate();
+  await sequelize.query("PRAGMA foreign_keys = ON");
+  await sequelize.query("PRAGMA busy_timeout = 15000");
+  await sequelize.query("PRAGMA journal_mode = DELETE");
   await sequelize.transaction(
     { type: Transaction.TYPES.IMMEDIATE },
     async (transaction) => {
@@ -572,28 +661,22 @@ const startBackend = async () => {
       );
     },
   );
-  await sequelize.query("PRAGMA journal_mode = WAL");
 
-  if (app.isPackaged) {
-    legacyMigrationReport = await require("./backend/migrations/import-legacy-postgres")(
-      {
-        app,
-        postgresRuntime,
-        sequelize,
-        Usuarios,
-        Aprovacoes,
-        pdfDirectory: (await getPdfSettings()).directory,
-      },
-    );
+  await validateDatabaseFile(databasePath);
+  if (!databaseConfig) {
+    await saveDatabaseConfig(app, databasePath);
   }
 
   backendServer = await new Promise((resolve, reject) => {
-    const server = expressApp.listen(0, "127.0.0.1", () => resolve(server));
+    const server = expressApp.listen(
+      LOCAL_BACKEND_PORT,
+      "127.0.0.1",
+      () => resolve(server),
+    );
     server.once("error", reject);
   });
 
-  const address = backendServer.address();
-  backendUrl = `http://127.0.0.1:${address.port}/api`;
+  backendUrl = `${existingBackendUrl}/api`;
 };
 
 const createWindow = async () => {
@@ -652,35 +735,9 @@ const createWindow = async () => {
 };
 
 app.whenReady().then(async () => {
-  if (!gotSingleInstanceLock) {
-    return;
-  }
-
   try {
     await startBackend();
     await createWindow();
-    if (legacyMigrationReport) {
-      const userChanges = legacyMigrationReport.changedUserIds
-        .map(
-          ({ nome, idAntigo, idNovo }) =>
-            `${nome}: ${idAntigo} → ${idNovo}`,
-        )
-        .join("\n");
-      await dialog.showMessageBox(mainWindow, {
-        type: "info",
-        title: "Migração concluída",
-        message: "Os dados deste perfil foram importados para o banco SQLite compartilhado.",
-        detail: [
-          `Usuários importados: ${legacyMigrationReport.usersImported}`,
-          `Usuários já existentes: ${legacyMigrationReport.usersDeduplicated}`,
-          `Aprovações importadas: ${legacyMigrationReport.approvalsImported}`,
-          `PDFs copiados: ${legacyMigrationReport.pdfsCopied}`,
-          userChanges ? `IDs de usuário ajustados:\n${userChanges}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      });
-    }
   } catch (error) {
     console.error("Falha ao iniciar o aplicativo:", error);
     dialog.showErrorBox(
@@ -737,7 +794,5 @@ app.on("before-quit", (event) => {
 
   Promise.all([closeServer, closeDatabase])
     .catch((error) => console.error("Falha ao encerrar o backend:", error))
-    .then(() => postgresRuntime.stop())
-    .catch((error) => console.error("Falha ao encerrar o PostgreSQL:", error))
     .finally(() => app.quit());
 });

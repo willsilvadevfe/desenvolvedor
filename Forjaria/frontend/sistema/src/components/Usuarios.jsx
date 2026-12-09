@@ -108,6 +108,8 @@ function Usuarios({ onSair }) {
   const [erroDiretorioPdf, setErroDiretorioPdf] = useState("");
   const [caminhoBanco, setCaminhoBanco] = useState("");
   const [carregandoBanco, setCarregandoBanco] = useState(true);
+  const [alterandoBanco, setAlterandoBanco] = useState(false);
+  const [erroBanco, setErroBanco] = useState("");
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -239,6 +241,66 @@ function Usuarios({ onSair }) {
         confirmButtonColor: "var(--accent-primary)",
         backdrop: "rgba(11, 17, 24, 0.6)",
       });
+    }
+  };
+
+  const handleAlterarLocalizacaoBanco = async () => {
+    if (!window.electronAPI?.banco?.alterarLocalizacao) {
+      setErroBanco(
+        "A configuração do banco está disponível apenas no Electron.",
+      );
+      return;
+    }
+
+    setAlterandoBanco(true);
+    setErroBanco("");
+    try {
+      const resultado =
+        await window.electronAPI.banco.alterarLocalizacao();
+      if (resultado?.canceled) return;
+      if (resultado?.unchanged) {
+        setCaminhoBanco(resultado.path);
+        return;
+      }
+      if (resultado?.requiresRestart) {
+        await Swal.fire({
+          icon: "info",
+          title: "Localização alterada",
+          text: "O aplicativo será reiniciado para usar o novo banco.",
+          confirmButtonText: "OK",
+          background: "var(--bg-surface)",
+          color: "var(--text-primary)",
+          confirmButtonColor: "var(--accent-primary)",
+          backdrop: "rgba(11, 17, 24, 0.6)",
+        });
+      }
+    } catch (error) {
+      setErroBanco(error.message);
+      await Swal.fire({
+        icon: "error",
+        title: "Não foi possível alterar o banco",
+        text: error.message,
+        confirmButtonText: "OK",
+        background: "var(--bg-surface)",
+        color: "var(--text-primary)",
+        confirmButtonColor: "var(--accent-primary)",
+        backdrop: "rgba(11, 17, 24, 0.6)",
+      });
+    } finally {
+      setAlterandoBanco(false);
+    }
+  };
+
+  const handleAbrirPastaBanco = async () => {
+    try {
+      if (!window.electronAPI?.banco?.abrirPasta) {
+        throw new Error(
+          "A abertura da pasta está disponível apenas no Electron.",
+        );
+      }
+      await window.electronAPI.banco.abrirPasta();
+    } catch (error) {
+      setErroBanco(error.message);
     }
   };
 
@@ -424,14 +486,37 @@ function Usuarios({ onSair }) {
         aria-labelledby="users-database-settings-title"
       >
         <div className="users__pdf-settings-copy">
-          <h3 id="users-database-settings-title">Banco compartilhado</h3>
-          <p>Este arquivo é usado por todos os perfis deste computador.</p>
+          <h3 id="users-database-settings-title">Banco de dados</h3>
+          <p>Este arquivo é compartilhado pelas contas que usam o aplicativo.</p>
         </div>
         <p className="users__pdf-location" role="status">
           {carregandoBanco
             ? "Carregando local do banco..."
             : `Banco: ${caminhoBanco}`}
         </p>
+        <button
+          type="button"
+          className="users__add"
+          onClick={handleAlterarLocalizacaoBanco}
+          disabled={carregandoBanco || alterandoBanco}
+        >
+          {alterandoBanco
+            ? "Alterando localização..."
+            : "Alterar localização"}
+        </button>
+        <button
+          type="button"
+          className="users__add"
+          onClick={handleAbrirPastaBanco}
+          disabled={carregandoBanco}
+        >
+          Abrir pasta do banco
+        </button>
+        {erroBanco ? (
+          <p className="users__backend-error" role="alert">
+            {erroBanco}
+          </p>
+        ) : null}
       </section>
 
       <section

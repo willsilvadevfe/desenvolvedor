@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld(
       criarBackup: () => ipcRenderer.invoke("banco:criar-backup"),
       obterConfiguracao: () =>
         ipcRenderer.invoke("banco:obter-configuracao"),
+      alterarLocalizacao: () =>
+        ipcRenderer.invoke("banco:alterar-localizacao"),
+      abrirPasta: () => ipcRenderer.invoke("banco:abrir-pasta"),
     }),
     pdf: Object.freeze({
       obterConfiguracao: () => ipcRenderer.invoke("pdf:configuracao"),

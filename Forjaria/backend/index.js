@@ -111,10 +111,6 @@ router.post("/usuarios/primeiro-acesso", async (req, res) => {
 
   try {
     const usuario = await Usuarios.sequelize.transaction(async (transaction) => {
-      await Usuarios.sequelize.query("SELECT pg_advisory_xact_lock(8675309)", {
-        transaction,
-      });
-
       if ((await Usuarios.count({ transaction })) > 0) {
         const error = new Error("A configuração inicial já foi concluída.");
         error.statusCode = 409;

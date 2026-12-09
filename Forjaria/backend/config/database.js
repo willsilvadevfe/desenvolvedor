@@ -26,11 +26,14 @@ const sequelize = new Sequelize({
   },
   hooks: {
     afterConnect(connection) {
-      connection.configure("busyTimeout", 10000);
       return new Promise((resolve, reject) => {
-        connection.run("PRAGMA journal_mode = WAL", (error) => {
-          if (error) reject(error);
-          else resolve();
+        connection.configure("busyTimeout", 15000);
+        connection.run("PRAGMA foreign_keys = ON", (foreignKeyError) => {
+          if (foreignKeyError) {
+            reject(foreignKeyError);
+            return;
+          }
+          resolve();
         });
       });
     },
