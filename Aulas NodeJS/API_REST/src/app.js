@@ -41,4 +41,11 @@ app.delete("/users/:id", (req, res) => {
   res.send(`Usuário com id ${index} removido com sucesso.`);
 });
 
+app.put("/users/:id", (req, res) => {
+  let index = buscarPorIndex(req.params.id);
+  users[index].name = req.body.name;
+  users[index].email = req.body.email;
+  res.json(users);
+});
+
 export default app;
