@@ -1,6 +1,6 @@
 {
-  "name": "forjaria",
-  "version": "1.0.0",
+  "name": "Sistema Aprovacao Forjaria",
+  "version": "1.0.1",
   "private": true,
   "main": "main.js",
   "scripts": {

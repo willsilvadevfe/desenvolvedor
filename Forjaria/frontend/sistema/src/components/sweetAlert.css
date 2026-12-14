@@ -1,0 +1,199 @@
+.swal2-container.swal2-backdrop-show {
+  background: rgba(11, 17, 24, 0.58) !important;
+  backdrop-filter: blur(3px);
+}
+
+.swal2-popup.forjaria-swal-popup {
+  box-sizing: border-box !important;
+  width: min(92vw, 34rem) !important;
+  padding: 1.5rem !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 6px !important;
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 16px 42px rgba(11, 17, 24, 0.2) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.swal2-popup.forjaria-swal-popup.swal2-show {
+  animation: forjaria-swal-enter 180ms ease-out both !important;
+}
+
+.swal2-popup.forjaria-swal-popup.swal2-hide {
+  animation: forjaria-swal-exit 120ms ease-in both !important;
+}
+
+.swal2-title.forjaria-swal-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.35 !important;
+}
+
+.swal2-html-container.forjaria-swal-content {
+  margin: 0.75rem 0 0 !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.925rem !important;
+  line-height: 1.6 !important;
+  overflow-wrap: anywhere;
+}
+
+.swal2-icon {
+  box-sizing: content-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 5em !important;
+  height: 5em !important;
+  margin: 0 auto 1rem !important;
+  border: 2px solid currentColor !important;
+  border-radius: 50% !important;
+  background: var(--bg-surface-muted) !important;
+  line-height: 1 !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+.swal2-icon svg {
+  display: block !important;
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+}
+
+.swal2-actions.forjaria-swal-actions {
+  gap: 0.625rem !important;
+  margin: 1.25rem auto 0 !important;
+}
+
+.swal2-popup .swal2-confirm,
+.swal2-popup .swal2-cancel,
+.swal2-popup .swal2-deny {
+  min-height: 2.5rem !important;
+  margin: 0 !important;
+  padding: 0.625rem 1rem !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease !important;
+}
+
+.swal2-popup .swal2-confirm {
+  background: var(--accent-primary) !important;
+  color: #ffffff !important;
+}
+
+.swal2-popup .swal2-confirm:hover {
+  background: var(--accent-primary-hover) !important;
+  transform: translateY(-1px);
+}
+
+.swal2-popup .swal2-cancel {
+  border-color: var(--border-strong) !important;
+  background: var(--bg-surface) !important;
+  color: var(--text-secondary) !important;
+}
+
+.swal2-popup .swal2-cancel:hover {
+  background: var(--bg-surface-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.swal2-popup .swal2-deny {
+  background: var(--color-rejected-700) !important;
+  color: #ffffff !important;
+}
+
+.swal2-popup .swal2-deny:hover {
+  filter: brightness(0.92);
+  transform: translateY(-1px);
+}
+
+.swal2-popup .swal2-confirm:focus-visible,
+.swal2-popup .swal2-cancel:focus-visible,
+.swal2-popup .swal2-deny:focus-visible {
+  outline: 2px solid var(--border-focus) !important;
+  outline-offset: 2px !important;
+}
+
+.swal2-popup .swal2-confirm:disabled,
+.swal2-popup .swal2-cancel:disabled,
+.swal2-popup .swal2-deny:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
+  transform: none !important;
+}
+
+.swal2-popup input:not([type="checkbox"]):not([type="radio"]),
+.swal2-popup textarea,
+.swal2-popup select {
+  box-sizing: border-box !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 4px !important;
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.9rem !important;
+  box-shadow: none !important;
+}
+
+.swal2-popup input:not([type="checkbox"]):not([type="radio"]):focus,
+.swal2-popup textarea:focus,
+.swal2-popup select:focus {
+  border-color: var(--border-focus) !important;
+  outline: 2px solid rgba(234, 88, 12, 0.16) !important;
+  outline-offset: 1px !important;
+}
+
+.swal2-validation-message {
+  border-radius: 4px !important;
+  background: var(--color-warning-100) !important;
+  color: var(--color-steel-800) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.85rem !important;
+}
+
+.swal2-close {
+  color: var(--text-muted) !important;
+  transition: color 140ms ease !important;
+}
+
+.swal2-close:hover {
+  color: var(--text-primary) !important;
+}
+
+@keyframes forjaria-swal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes forjaria-swal-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}

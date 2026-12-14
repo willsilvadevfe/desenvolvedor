@@ -1,5 +1,4 @@
-import Swal from "sweetalert2";
-import "sweetalert2/dist/sweetalert2.min.css";
+import Swal from "./sweetAlert";
 
 const TEMAS_ALERTA_PDF = {
   success: {
@@ -74,14 +73,6 @@ export async function mostrarAlertaPdf({
         fontSize: "1rem",
         lineHeight: "1.7",
         overflowWrap: "anywhere",
-      });
-      Object.assign(popup.querySelector(".swal2-icon").style, {
-        animation: "none",
-        background: "transparent",
-        border: "0",
-        filter: `drop-shadow(0 0 16px ${tema.brilho})`,
-        height: "5em",
-        width: "5em",
       });
       Object.assign(popup.querySelector(".swal2-confirm").style, {
         background: `linear-gradient(135deg, ${tema.botaoInicio} 0%, ${tema.botaoFim} 100%)`,
@@ -160,6 +151,14 @@ export async function registrarAprovacao(
           <strong style="display:block;margin-bottom:4px;color:#111923;font-size:14px">Autenticação do auditor</strong>
           <span style="display:block;color:#425468;font-size:13px;line-height:1.5">Informe suas credenciais para registrar a ${nomeDecisao} desta peça.</span>
         </div>
+        ${
+          status === "Rejeitado"
+            ? `
+              <label for="aprovacao-observacao" style="display:block;margin:0 0 6px;color:#1c2836;font-size:13px;font-weight:600">Observação <span style="color:#b91c1c">*</span></label>
+              <textarea id="aprovacao-observacao" required rows="3" placeholder="Informe o motivo da rejeição" style="display:block;width:100%;margin:0 0 16px;padding:10px 12px;border:1px solid #b8c4d1;border-radius:8px;background:#fff;color:#111923;font:inherit;font-size:14px;box-sizing:border-box;resize:vertical;outline:none"></textarea>
+            `
+            : ""
+        }
         <label for="aprovacao-login" style="display:block;margin:0 0 6px;color:#1c2836;font-size:13px;font-weight:600">Login <span style="color:#5c7087;font-weight:400">(ID do usuário)</span></label>
         <input id="aprovacao-login" type="text" inputmode="numeric" autocomplete="username" placeholder="Digite seu ID" style="display:block;width:100%;height:44px;margin:0 0 16px;padding:0 12px;border:1px solid #b8c4d1;border-radius:8px;background:#fff;color:#111923;font-size:14px;box-sizing:border-box;outline:none">
         <label for="aprovacao-senha" style="display:block;margin:0 0 6px;color:#1c2836;font-size:13px;font-weight:600">Senha</label>
@@ -185,6 +184,7 @@ export async function registrarAprovacao(
       const popup = Swal.getPopup();
       const loginInput = popup?.querySelector("#aprovacao-login");
       const senhaInput = popup?.querySelector("#aprovacao-senha");
+      const observacaoInput = popup?.querySelector("#aprovacao-observacao");
 
       if (popup) {
         Object.assign(popup.style, {
@@ -205,9 +205,6 @@ export async function registrarAprovacao(
           fontSize: "0.95rem",
           lineHeight: "1.6",
         });
-        Object.assign(popup.querySelector(".swal2-icon").style, {
-          filter: `drop-shadow(0 0 14px ${corDecisao}33)`,
-        });
         Object.assign(popup.querySelector(".swal2-confirm").style, {
           background: `linear-gradient(135deg, ${corDecisaoClara} 0%, ${corDecisao} 100%)`,
           border: "0",
@@ -227,7 +224,7 @@ export async function registrarAprovacao(
         popup.parentElement.style.backdropFilter = "blur(7px)";
       }
 
-      [loginInput, senhaInput].forEach((input) => {
+      [loginInput, senhaInput, observacaoInput].forEach((input) => {
         if (!input) return;
         input.addEventListener("focus", () => {
           input.style.borderColor = corDecisao;
@@ -248,7 +245,17 @@ export async function registrarAprovacao(
         ?.querySelector("#aprovacao-login")
         ?.value.trim();
       const password = popup?.querySelector("#aprovacao-senha")?.value;
+      const observacao = popup
+        ?.querySelector("#aprovacao-observacao")
+        ?.value.trim();
 
+      if (status === "Rejeitado" && !observacao) {
+        Swal.showValidationMessage(
+          "Informe a observação para registrar a rejeição.",
+        );
+        popup?.querySelector("#aprovacao-observacao")?.focus();
+        return false;
+      }
       if (
         !login ||
         !/^\d+$/.test(login) ||
@@ -261,7 +268,7 @@ export async function registrarAprovacao(
         return false;
       }
 
-      return { login, password };
+      return { login, password, observacao: observacao || null };
     },
   });
   await modalCredenciaisFechado;
@@ -282,6 +289,7 @@ export async function registrarAprovacao(
       tipo: tipo.value,
       valvula: Number(valvula.value),
       status,
+      observacao: credenciais.value.observacao,
     });
   } catch (error) {
     await Swal.fire({
@@ -347,14 +355,6 @@ export async function registrarAprovacao(
           color: "#cbd5e1",
           fontSize: "1rem",
           lineHeight: "1.7",
-        });
-        Object.assign(popup.querySelector(".swal2-icon").style, {
-          animation: "none",
-          background: "transparent",
-          border: "0",
-          filter: `drop-shadow(0 0 ${sucessoRegistrado ? "16px" : "22px"} ${brilhoAlerta})`,
-          height: sucessoRegistrado ? "5em" : "6.5em",
-          width: sucessoRegistrado ? "5em" : "6.5em",
         });
         Object.assign(popup.querySelector(".swal2-confirm").style, {
           background: `linear-gradient(135deg, ${corDecisaoClara} 0%, ${corDecisao} 100%)`,

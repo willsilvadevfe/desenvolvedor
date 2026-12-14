@@ -22,6 +22,10 @@ const Aprovacoes = sequelize.define("aprovacoes", {
     type: DataTypes.STRING(50),
     allowNull: false,
   },
+  observacao: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
   pdfPath: {
     type: DataTypes.TEXT,
     allowNull: true,

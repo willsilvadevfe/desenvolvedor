@@ -42,7 +42,15 @@ router.get("/aprovacoes", async (_req, res) => {
 });
 
 router.post("/aprovacoes", async (req, res) => {
-  const { login, password, equipamento, tipo, valvula, status } = req.body ?? {};
+  const {
+    login,
+    password,
+    equipamento,
+    tipo,
+    valvula,
+    status,
+    observacao,
+  } = req.body ?? {};
   const id = typeof login === "string" && /^\d+$/.test(login) ? Number(login) : NaN;
 
   if (
@@ -56,7 +64,9 @@ router.post("/aprovacoes", async (req, res) => {
     !Number.isSafeInteger(valvula) ||
     valvula < 0 ||
     valvula > 9999 ||
-    !["Aprovado", "Rejeitado"].includes(status)
+    !["Aprovado", "Rejeitado"].includes(status) ||
+    (status === "Rejeitado" &&
+      (typeof observacao !== "string" || !observacao.trim()))
   ) {
     res.status(400).json({ mensagem: "Dados da aprovação inválidos." });
     return;
@@ -75,6 +85,7 @@ router.post("/aprovacoes", async (req, res) => {
       tipo,
       valvula,
       status,
+      observacao: status === "Rejeitado" ? observacao.trim() : null,
     });
 
     res.status(201).json(aprovacao);

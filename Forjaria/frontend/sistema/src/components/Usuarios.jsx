@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "./sweetAlert";
 import "./Usuarios.css";
 
 const iconeSucessoUsuario =
@@ -8,7 +8,7 @@ const iconeSucessoUsuario =
 
 const estilizarAlertaUsuario = (
   popup,
-  { corPrimaria, corSecundaria, brilho, iconeSemFundo = false },
+  { corPrimaria, corSecundaria, brilho },
 ) => {
   Object.assign(popup.style, {
     background: "linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%)",
@@ -39,21 +39,6 @@ const estilizarAlertaUsuario = (
       fontSize: "1rem",
       lineHeight: "1.7",
     });
-  }
-
-  const icon = popup.querySelector(".swal2-icon");
-  if (icon) {
-    if (iconeSemFundo) {
-      Object.assign(icon.style, {
-        background: "transparent",
-        border: "0",
-        filter: "none",
-        height: "5em",
-        width: "5em",
-      });
-    } else {
-      icon.style.filter = `drop-shadow(0 8px 18px ${brilho})`;
-    }
   }
 
   const actions = popup.querySelector(".swal2-actions");
@@ -370,7 +355,6 @@ function Usuarios({ onSair }) {
           corPrimaria: "#22c55e",
           corSecundaria: "#15803d",
           brilho: "rgba(21, 128, 61, 0.22)",
-          iconeSemFundo: true,
         }),
     });
   };
@@ -449,7 +433,6 @@ function Usuarios({ onSair }) {
           corPrimaria: "#22c55e",
           corSecundaria: "#15803d",
           brilho: "rgba(21, 128, 61, 0.22)",
-          iconeSemFundo: true,
         }),
     });
   };

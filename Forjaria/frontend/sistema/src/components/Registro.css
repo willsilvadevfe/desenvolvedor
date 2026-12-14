@@ -307,10 +307,21 @@
   justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 1px solid var(--color-rejected-100);
   border-radius: var(--radius-full);
   background: var(--color-rejected-100);
   color: var(--color-rejected-700);
+  cursor: pointer;
+}
+
+.registro__rejection-icon:hover {
+  filter: brightness(0.96);
+}
+
+.registro__rejection-icon:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .registro__pdf-button {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Swal from "sweetalert2";
+import Swal from "./sweetAlert";
 import "./CortarHaste.css";
 import {
   mostrarAlertaPdf,
@@ -68,10 +68,6 @@ function CortarTarugo({ onVoltar }) {
             color: "#cbd5e1",
             fontSize: "1rem",
             lineHeight: "1.6",
-          });
-          Object.assign(popup.querySelector(".swal2-icon").style, {
-            borderColor: "rgba(74, 222, 128, 0.45)",
-            filter: "drop-shadow(0 0 16px rgba(34, 197, 94, 0.35))",
           });
           Object.assign(popup.querySelector(".swal2-confirm").style, {
             background: "linear-gradient(135deg, #4ade80 0%, #15803d 100%)",

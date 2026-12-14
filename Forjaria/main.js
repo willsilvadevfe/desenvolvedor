@@ -295,7 +295,10 @@ ipcMain.handle("aprovacoes:registrar", (event, aprovacao) => {
     typeof aprovacao.equipamento !== "string" ||
     typeof aprovacao.tipo !== "string" ||
     !Number.isSafeInteger(aprovacao.valvula) ||
-    typeof aprovacao.status !== "string"
+    typeof aprovacao.status !== "string" ||
+    (aprovacao.status === "Rejeitado" &&
+      (typeof aprovacao.observacao !== "string" ||
+        !aprovacao.observacao.trim()))
   ) {
     throw new Error("Dados da aprovação inválidos.");
   }
@@ -652,6 +655,12 @@ const startBackend = async () => {
       if (!approvalColumns.some((column) => column.name === "pdfPath")) {
         await sequelize.query(
           'ALTER TABLE "aprovacoes" ADD COLUMN "pdfPath" TEXT',
+          { transaction },
+        );
+      }
+      if (!approvalColumns.some((column) => column.name === "observacao")) {
+        await sequelize.query(
+          'ALTER TABLE "aprovacoes" ADD COLUMN "observacao" TEXT',
           { transaction },
         );
       }

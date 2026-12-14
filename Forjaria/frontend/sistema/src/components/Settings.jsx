@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
-import "sweetalert2/dist/sweetalert2.min.css";
+import Swal from "./sweetAlert";
 import "./Settings.css";
 
 function Settings({ onLoginSuccess, onVoltar }) {
@@ -52,7 +51,9 @@ function Settings({ onLoginSuccess, onVoltar }) {
       iconColor:
         icon === "success"
           ? "var(--color-approved-700)"
-          : "var(--color-rejected-700)",
+          : icon === "warning"
+            ? "var(--color-warning-600)"
+            : "var(--color-rejected-700)",
       title,
       text,
       confirmButtonText: "OK",
@@ -89,8 +90,12 @@ function Settings({ onLoginSuccess, onVoltar }) {
       );
       onLoginSuccess();
       acessoConcedido = true;
-    } catch (error) {
-      await mostrarAlerta("error", "Acesso negado", error.message);
+    } catch {
+      await mostrarAlerta(
+        "warning",
+        "Acesso negado",
+        "Login ou Senha incorretos, tente novamente.",
+      );
     } finally {
       if (!acessoConcedido) {
         setProcessando(false);

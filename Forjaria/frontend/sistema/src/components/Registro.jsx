@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { CircleX, Download, FileText } from "lucide-react";
-import Swal from "sweetalert2";
+import { Download, FileText, TriangleAlert } from "lucide-react";
+import Swal from "./sweetAlert";
 import "./Registro.css";
 
 const COLUNAS = [
@@ -127,14 +127,6 @@ function Registro({ onVoltar }) {
             lineHeight: "1.7",
             overflowWrap: "anywhere",
           });
-          Object.assign(popup.querySelector(".swal2-icon").style, {
-            animation: "none",
-            background: "transparent",
-            border: "0",
-            filter: "drop-shadow(0 0 16px rgba(34, 197, 94, 0.28))",
-            height: "5em",
-            width: "5em",
-          });
           Object.assign(popup.querySelector(".swal2-confirm").style, {
             background: "linear-gradient(135deg, #4ade80 0%, #15803d 100%)",
             border: "0",
@@ -181,14 +173,6 @@ function Registro({ onVoltar }) {
             fontSize: "1rem",
             lineHeight: "1.7",
             overflowWrap: "anywhere",
-          });
-          Object.assign(popup.querySelector(".swal2-icon").style, {
-            animation: "none",
-            background: "transparent",
-            border: "0",
-            filter: "drop-shadow(0 0 16px rgba(225, 29, 72, 0.3))",
-            height: "5em",
-            width: "5em",
           });
           Object.assign(popup.querySelector(".swal2-confirm").style, {
             background: "linear-gradient(135deg, #fb7185 0%, #be123c 100%)",
@@ -492,14 +476,26 @@ function Registro({ onVoltar }) {
                         <span>PDF</span>
                       </button>
                     ) : (
-                      <span
+                      <button
+                        type="button"
                         className="registro__rejection-icon"
-                        title="Peça rejeitada — não possui PDF"
-                        role="img"
-                        aria-label="Peça rejeitada, sem PDF"
+                        onClick={() =>
+                          Swal.fire({
+                            title: "Motivo da rejeição",
+                            text:
+                              aprovacao.observacao ||
+                              "Motivo não registrado para esta peça.",
+                            confirmButtonText: "Fechar",
+                            confirmButtonColor: "#b91c1c",
+                            background: "var(--bg-surface)",
+                            color: "var(--text-primary)",
+                          })
+                        }
+                        title="Ver motivo da rejeição"
+                        aria-label={`Ver motivo da rejeição da peça ${aprovacao.id}`}
                       >
-                        <CircleX size={19} aria-hidden="true" />
-                      </span>
+                        <TriangleAlert size={21} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
                     )}
                   </td>
                 </tr>
