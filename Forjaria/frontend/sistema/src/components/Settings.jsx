@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
+import { Lock } from "lucide-react";
 import Swal from "./sweetAlert";
 import "./Settings.css";
+
+/* Classes usadas pelos alertas (estilos em Settings.css) */
+const swalClasses = {
+  popup: "swal-forja-popup",
+  title: "swal-forja-title",
+  htmlContainer: "swal-forja-text",
+  actions: "swal-forja-actions",
+  confirmButton: "swal-forja-confirm",
+  cancelButton: "swal-forja-cancel",
+};
 
 function Settings({ onLoginSuccess, onVoltar }) {
   const [configurandoPrimeiroAcesso, setConfigurandoPrimeiroAcesso] =
@@ -57,10 +68,11 @@ function Settings({ onLoginSuccess, onVoltar }) {
       title,
       text,
       confirmButtonText: "OK",
-      background: "var(--bg-surface)",
-      color: "var(--text-primary)",
-      confirmButtonColor: "var(--accent-primary)",
-      backdrop: "rgba(11, 17, 24, 0.6)",
+      buttonsStyling: false,
+      customClass: swalClasses,
+      showClass: { popup: "swal-forja-in" },
+      hideClass: { popup: "swal-forja-out" },
+      backdrop: "rgba(15, 31, 61, 0.55)",
     });
 
   const handleEntrar = async (event) => {
@@ -148,7 +160,11 @@ function Settings({ onLoginSuccess, onVoltar }) {
       onLoginSuccess();
       acessoConcedido = true;
     } catch (error) {
-      await mostrarAlerta("error", "Não foi possível configurar", error.message);
+      await mostrarAlerta(
+        "error",
+        "Não foi possível configurar",
+        error.message,
+      );
     } finally {
       if (!acessoConcedido) {
         setProcessando(false);
@@ -160,7 +176,9 @@ function Settings({ onLoginSuccess, onVoltar }) {
     return (
       <section className="settings" aria-labelledby="settings-title">
         <div className="settings__heading">
-          <span className="settings__eyebrow">Configurações</span>
+          <div className="settings__icon">
+            <Lock size={26} strokeWidth={1.75} aria-hidden="true" />
+          </div>
           <h2 id="settings-title">Acesso</h2>
           <p>Verificando a configuração do sistema...</p>
         </div>
@@ -171,15 +189,19 @@ function Settings({ onLoginSuccess, onVoltar }) {
   return (
     <section className="settings" aria-labelledby="settings-title">
       <div className="settings__heading">
-        <span className="settings__eyebrow">Configurações</span>
+        <div className="settings__icon">
+          <Lock size={36} strokeWidth={1.5} aria-hidden="true" />
+        </div>
         <h2 id="settings-title">
-          {configurandoPrimeiroAcesso ? "Configurar primeiro acesso" : "Acesso"}
+          {configurandoPrimeiroAcesso
+            ? "Configurar primeiro acesso"
+            : "Configurações"}
         </h2>
         <p>
           {erroConfiguracao ||
             (configurandoPrimeiroAcesso
               ? "Crie o primeiro usuário administrador do sistema."
-              : "Entre com seu ID de usuário e senha para continuar.")}
+              : "Entre com seu ID e Senha para acessar as configurações do usuário.")}
         </p>
       </div>
 
@@ -199,7 +221,7 @@ function Settings({ onLoginSuccess, onVoltar }) {
           }
         >
           <label className="settings__field">
-            <span>ID do usuário</span>
+            <span>E/C Number</span>
             <input
               type="number"
               name="id"

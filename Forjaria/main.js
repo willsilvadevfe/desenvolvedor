@@ -32,6 +32,8 @@ let isQuitting = false;
 let isBackendLeader = false;
 let pdfSettingsWriteQueue = Promise.resolve();
 const LOCAL_BACKEND_PORT = 31871;
+const GITHUB_REPOSITORY_URL =
+  "https://github.com/willsilvadevfe/desenvolvedor";
 
 const assertTrustedSender = (event) => {
   if (
@@ -42,6 +44,16 @@ const assertTrustedSender = (event) => {
     throw new Error("Requisição IPC não autorizada.");
   }
 };
+
+ipcMain.handle("app:sair", (event) => {
+  assertTrustedSender(event);
+  app.quit();
+});
+
+ipcMain.handle("app:abrir-github", (event) => {
+  assertTrustedSender(event);
+  return shell.openExternal(GITHUB_REPOSITORY_URL);
+});
 
 const requestBackend = async (endpoint, options) => {
   if (!backendUrl) {

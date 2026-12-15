@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld(
   "electronAPI",
   Object.freeze({
+    app: Object.freeze({
+      sair: () => ipcRenderer.invoke("app:sair"),
+      abrirGithub: () => ipcRenderer.invoke("app:abrir-github"),
+    }),
     usuarios: Object.freeze({
       listar: () => ipcRenderer.invoke("usuarios:listar"),
       cadastrar: (usuario) =>

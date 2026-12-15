@@ -3,8 +3,12 @@ import {
   Settings as SettingsIcon,
   LayoutDashboard,
   ClipboardList,
+  ClipboardPlus,
+  LogOut,
 } from "lucide-react";
 import "./App.css";
+import githubMark from "./assets/img/github-mark.svg";
+import industrialGearMark from "./assets/img/industrial-gear-check.svg";
 import CortarComprimento from "./components/CortarComprimento";
 import CortarHaste from "./components/CortarHaste";
 import CortarTarugo from "./components/CortarTarugo";
@@ -23,7 +27,6 @@ import {
   IconCorteComprimento,
   IconEndireitamentoPrutton,
   IconPrensa,
-  IconQualityShield,
   IconSoldaFriccao,
 } from "./components/IndustrialIcons";
 
@@ -102,6 +105,35 @@ function App() {
   const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
   const [mostrarDashboard, setMostrarDashboard] = useState(false);
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
+  const mostrarPaginaInicial = !(
+    mostrarCortarHaste ||
+    mostrarCortarTarugo ||
+    mostrarForjar ||
+    mostrarCortarComprimento ||
+    mostrarSoldaPorFriccao ||
+    mostrarEndireitamentoPrutton ||
+    mostrarEndireitamentoRD6 ||
+    mostrarSettings ||
+    mostrarUsuarios ||
+    mostrarDashboard ||
+    mostrarRegistro
+  );
+
+  const handleSair = async () => {
+    try {
+      await window.electronAPI.app.sair();
+    } catch (error) {
+      console.error("Não foi possível encerrar o aplicativo:", error);
+    }
+  };
+
+  const handleAbrirGithub = async () => {
+    try {
+      await window.electronAPI.app.abrirGithub();
+    } catch (error) {
+      console.error("Não foi possível abrir o repositório no GitHub:", error);
+    }
+  };
 
   // Fecha todas as views e abre apenas a selecionada
   const navegarPara = (view) => {
@@ -156,58 +188,90 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <div className="app-header__container">
-          <div className="app-header__brand">
-            <div className="app-header__emblem">
-              <IconQualityShield className="app-header__emblem-icon" />
-            </div>
-            <div className="app-header__titles">
-              <span className="app-header__eyebrow">
-                Forjaria SJDC • Controle de Qualidade
-              </span>
-              <h1 className="app-header__title">
-                Sistema de Aprovação da Qualidade
-              </h1>
-            </div>
+      <aside className="app-sidebar">
+        <div className="app-sidebar__brand">
+          <div className="app-sidebar__brand-mark" aria-hidden="true">
+            <img
+              className="app-sidebar__brand-gear"
+              src={industrialGearMark}
+              alt=""
+            />
           </div>
-          {/* Grupo de ações no cabeçalho */}
-          <div className="app-header__actions">
-            {/* Dashboard */}
-            <button
-              type="button"
-              className={`app-header__action-btn ${mostrarDashboard ? "app-header__action-btn--active" : ""}`}
-              aria-label="Dashboard"
-              title="Dashboard"
-              onClick={() => navegarPara("dashboard")}
-            >
-              <LayoutDashboard className="app-header__action-icon" />
-            </button>
-
-            {/* Registros */}
-            <button
-              type="button"
-              className={`app-header__action-btn ${mostrarRegistro ? "app-header__action-btn--active" : ""}`}
-              aria-label="Registros de aprovação"
-              title="Registros"
-              onClick={() => navegarPara("registro")}
-            >
-              <ClipboardList className="app-header__action-icon" />
-            </button>
-
-            {/* Configurações */}
-            <button
-              type="button"
-              className={`app-header__action-btn ${mostrarSettings || mostrarUsuarios ? "app-header__action-btn--active" : ""}`}
-              aria-label="Abrir configurações"
-              title="Configurações"
-              onClick={() => navegarPara("settings")}
-            >
-              <SettingsIcon className="app-header__action-icon" />
-            </button>
+          <div className="app-sidebar__titles">
+            <span className="app-sidebar__eyebrow">Forjaria SJC</span>
+            <h1 className="app-sidebar__title">Sistema da Qualidade</h1>
           </div>
         </div>
-      </header>
+
+        <nav className="app-sidebar__nav" aria-label="Navegação principal">
+          <button
+            type="button"
+            className={`app-sidebar__nav-btn ${mostrarPaginaInicial ? "app-sidebar__nav-btn--active" : ""}`}
+            aria-current={mostrarPaginaInicial ? "page" : undefined}
+            onClick={() => navegarPara(null)}
+          >
+            <ClipboardPlus className="app-sidebar__nav-icon" />
+            <span>Registrar Inspeção</span>
+          </button>
+
+          <button
+            type="button"
+            className={`app-sidebar__nav-btn ${mostrarDashboard ? "app-sidebar__nav-btn--active" : ""}`}
+            aria-current={mostrarDashboard ? "page" : undefined}
+            onClick={() => navegarPara("dashboard")}
+          >
+            <LayoutDashboard className="app-sidebar__nav-icon" />
+            <span>Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            className={`app-sidebar__nav-btn ${mostrarRegistro ? "app-sidebar__nav-btn--active" : ""}`}
+            aria-current={mostrarRegistro ? "page" : undefined}
+            onClick={() => navegarPara("registro")}
+          >
+            <ClipboardList className="app-sidebar__nav-icon" />
+            <span>Registros</span>
+          </button>
+
+          <button
+            type="button"
+            className={`app-sidebar__nav-btn ${mostrarSettings || mostrarUsuarios ? "app-sidebar__nav-btn--active" : ""}`}
+            aria-current={
+              mostrarSettings || mostrarUsuarios ? "page" : undefined
+            }
+            onClick={() => navegarPara("settings")}
+          >
+            <SettingsIcon className="app-sidebar__nav-icon" />
+            <span>Configurações</span>
+          </button>
+        </nav>
+
+        <div className="app-sidebar__footer">
+          <button
+            type="button"
+            className="app-sidebar__exit-btn"
+            onClick={handleSair}
+          >
+            <LogOut className="app-sidebar__footer-icon" />
+            <span>Sair</span>
+          </button>
+          <button
+            type="button"
+            className="app-sidebar__github-btn"
+            aria-label="Abrir repositório no GitHub"
+            title="GitHub"
+            onClick={handleAbrirGithub}
+          >
+            <img
+              className="app-sidebar__github-mark"
+              src={githubMark}
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </aside>
 
       <main className="app-main">
         {mostrarUsuarios ? (
@@ -246,14 +310,14 @@ function App() {
             <div className="processes-section__header">
               <div>
                 <h2 id="processes-heading" className="processes-section__title">
-                  Registro de Inspeções no processo produtivo.
+                  Registro de Inspeções para Setup Forjaria.
                 </h2>
                 <p className="processes-section__subtitle">
-                  Selecione o equipamento para iniciar a inspeção das peças.
+                  Selecione o equipamento abaixo para registrar inspeção.
                 </p>
               </div>
               <span className="processes-section__count">
-                {PROCESSOS_INDUSTRIAIS.length} operações disponíveis
+                {PROCESSOS_INDUSTRIAIS.length} equipamentos disponíveis
               </span>
             </div>
 
@@ -292,6 +356,7 @@ function App() {
                     key={processo.id}
                     type="button"
                     data-route={processo.rota}
+                    aria-label={`${processo.nome} — acessar formulário de aprovação`}
                     className={`process-button ${isSelected ? "process-button--selected" : ""}`}
                     onClick={() => handleAcessarProcesso(processo)}
                   >

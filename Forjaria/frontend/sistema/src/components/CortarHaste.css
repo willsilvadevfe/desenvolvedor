@@ -1,197 +1,193 @@
 /* ==========================================================
    Cortar Haste: formulário de qualidade
-   Mesmos nomes de classe e tokens do projeto (--color-forge-*,
-   --color-steel-*, --space-*, etc.), então é só substituir o arquivo.
+   Paleta: #FFFFFF + #1b58dd
+   Mesmos nomes de classe do projeto: é só substituir o arquivo.
    ========================================================== */
 
 .cortar-haste {
-  --ch-orange: var(--color-forge-600);
-  --ch-orange-dark: var(--color-forge-700, #c2410c);
-  --ch-orange-deep: #9a3412;
+  --ch-blue: #1b58dd;
+  --ch-blue-hover: #1548b8;
+  --ch-blue-deep: #103a96;
+  --ch-blue-tint: #eef3fd;
+  --ch-blue-soft: #f5f8fe;
+  --ch-ink: #0f1f3d;
+  --ch-text: #26344f;
+  --ch-muted: #5b6779;
+  --ch-line: #d3dbe9;
+  --ch-line-strong: #b9c9ea;
 
-  max-width: 980px;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
   overflow: hidden;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  background-color: #fff;
+  border: 1px solid #dde4f0;
+  border-radius: 6px;
+  box-shadow:
+    0 1px 2px rgba(15, 31, 61, 0.04),
+    0 12px 32px rgba(15, 31, 61, 0.06);
 }
 
 /* ---------- Cabeçalho ----------
-   Laranja sólido com selo de aprovação (check dentro de círculo)
-   e escala de paquímetro na base: referência direta a inspeção
-   e controle de qualidade. */
+   Azul sólido, selo de aprovação discreto à direita e
+   escala de paquímetro na base (referência a metrologia). */
 .cortar-haste__heading {
   position: relative;
-  padding: var(--space-6) var(--space-6) calc(var(--space-6) + 12px);
+  padding: 32px clamp(20px, 3vw, 40px) 44px;
   color: #fff;
-  background-color: var(--ch-orange-dark);
+  background-color: var(--ch-blue);
   background-image:
-    /* marcas longas da escala (a cada 50px) */
     repeating-linear-gradient(
       90deg,
       rgba(255, 255, 255, 0.55) 0 2px,
       transparent 2px 50px
     ),
-    /* marcas curtas (a cada 10px) */
     repeating-linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.35) 0 1px,
-        transparent 1px 10px
-      ),
-    /* selo de qualidade */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='220' viewBox='0 0 520 220' fill='none' stroke='white' stroke-opacity='.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='410' cy='110' r='88' stroke-width='3'/%3E%3Ccircle cx='410' cy='110' r='68' stroke-width='1.5' stroke-dasharray='3 7'/%3E%3Cpath d='M372 112l28 28 52-60' stroke-width='10'/%3E%3C/svg%3E");
+      90deg,
+      rgba(255, 255, 255, 0.32) 0 1px,
+      transparent 1px 10px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='220' viewBox='0 0 520 220' fill='none' stroke='white' stroke-opacity='.16' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='410' cy='110' r='88' stroke-width='3'/%3E%3Ccircle cx='410' cy='110' r='68' stroke-width='1.5' stroke-dasharray='3 7'/%3E%3Cpath d='M372 112l28 28 52-60' stroke-width='10'/%3E%3C/svg%3E");
   background-repeat: repeat-x, repeat-x, no-repeat;
   background-position:
     left bottom,
     left bottom,
-    right -20px center;
+    right 0 center;
   background-size:
-    auto 18px,
-    auto 9px,
+    auto 16px,
+    auto 8px,
     auto 100%;
 }
 
 .cortar-haste__heading > div {
   display: grid;
   justify-items: start;
-  gap: var(--space-2);
-  max-width: 560px;
+  gap: 8px;
+  max-width: 640px;
 }
 
-/* Eyebrow em destaque: etiqueta branca sobre o laranja, com check de aprovação */
+/* Eyebrow removido */
 .cortar-haste__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px var(--space-4) 6px var(--space-3);
-  color: var(--ch-orange-deep);
-  background-color: #fff;
-  border-radius: var(--radius-full, 999px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-transform: none;
-}
-
-.cortar-haste__eyebrow::before {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  background-color: var(--ch-orange);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: 50%;
-  content: "";
+  display: none;
 }
 
 .cortar-haste__heading h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(var(--text-xl), 3vw, var(--text-2xl));
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .cortar-haste__heading p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.9rem;
   line-height: 1.55;
 }
 
 /* ---------- Formulário ---------- */
 .cortar-haste__form {
   display: grid;
-  gap: var(--space-5);
-  padding: clamp(var(--space-4), 3vw, var(--space-6));
-  background-color: var(--bg-surface);
+  gap: 24px;
+  padding: clamp(20px, 3vw, 40px);
+  background-color: #fff;
 }
 
 .cortar-haste__fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px 24px;
 }
 
 .cortar-haste__field {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: var(--space-2);
-  color: var(--color-steel-700);
-  font-size: var(--text-sm);
+  gap: 6px;
+  color: var(--ch-text);
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.25s ease;
 }
 
 .cortar-haste__field:focus-within {
-  color: var(--ch-orange-dark);
+  color: var(--ch-blue);
 }
 
-/* Campo obrigatório: sem caixa; só um marcador discreto ao lado do rótulo */
+/* Campo obrigatório: marcador discreto ao lado do rótulo */
 .cortar-haste__field--required strong {
   display: inline-block;
-  margin-left: var(--space-2);
-  color: var(--ch-orange-dark);
-  font-size: var(--text-xs);
+  margin-left: 6px;
+  color: var(--ch-blue);
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: none;
 }
 
-/* Seletor de equipamento: bloco de destaque do formulário */
+/* Seletor de equipamento: destaque do formulário */
 .cortar-haste__equipment-selector {
-  padding: var(--space-4);
-  color: var(--color-steel-800, var(--text-primary));
-  background-color: var(--color-forge-50);
-  border: 1px solid var(--ch-orange);
-  border-radius: var(--radius-sm);
+  grid-column: 1 / -1;
+  padding: 18px 20px;
+  color: var(--ch-ink);
+  background-color: var(--ch-blue-soft);
+  border: 1px solid var(--ch-line-strong);
+  border-left: 3px solid var(--ch-blue);
+  border-radius: 4px;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.cortar-haste__equipment-selector:hover,
+.cortar-haste__equipment-selector:focus-within {
+  background-color: var(--ch-blue-tint);
+  border-color: var(--ch-blue);
+  box-shadow: 0 6px 18px rgba(27, 88, 221, 0.1);
 }
 
 .cortar-haste__equipment-selector strong {
-  color: var(--ch-orange-dark);
-  font-size: var(--text-sm);
+  color: var(--ch-blue);
+  font-size: 0.8125rem;
   font-weight: 700;
   text-transform: none;
 }
 
-/* ---------- Inputs ----------
-   Quatro cantos arredondados. No foco: borda laranja, halo suave,
-   fundo branco e leve elevação, para o campo ativo se destacar. */
+/* ---------- Inputs ---------- */
 .cortar-haste__field input,
 .cortar-haste__field select,
 .cortar-haste__field textarea {
   width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-4);
-  color: var(--text-primary);
+  min-height: 46px;
+  padding: 0 14px;
+  color: var(--ch-ink);
   font: inherit;
-  font-size: var(--text-base);
+  font-size: 0.95rem;
   font-weight: 400;
-  background-color: var(--color-steel-50);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  background-color: #f8faff;
+  border: 1px solid var(--ch-line);
+  border-radius: 4px;
   outline: none;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .cortar-haste__field input::placeholder,
 .cortar-haste__field textarea::placeholder {
-  color: var(--color-steel-400);
+  color: #9aa6ba;
 }
 
 .cortar-haste__field select {
   appearance: none;
-  padding-right: var(--space-8, 40px);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23596579' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%235b6779' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right var(--space-4) center;
+  background-position: right 14px center;
   cursor: pointer;
 }
 
@@ -199,26 +195,24 @@
 .cortar-haste__field select:hover,
 .cortar-haste__field textarea:hover {
   background-color: #fff;
-  border-color: var(--ch-orange);
+  border-color: #8fa5d3;
 }
 
 .cortar-haste__field input:focus,
 .cortar-haste__field select:focus,
 .cortar-haste__field textarea:focus {
   background-color: #fff;
-  border-color: var(--ch-orange);
-  box-shadow:
-    0 0 0 4px rgba(234, 88, 12, 0.22),
-    0 6px 14px rgba(154, 52, 18, 0.14);
+  border-color: var(--ch-blue);
+  box-shadow: 0 0 0 3px rgba(27, 88, 221, 0.16);
 }
 
 .cortar-haste__field select:focus {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23ea580c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%231b58dd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 
 .cortar-haste__field textarea {
   min-height: 120px;
-  padding: var(--space-3) var(--space-4);
+  padding: 12px 14px;
   line-height: 1.5;
   resize: vertical;
 }
@@ -227,18 +221,18 @@
 .cortar-haste__visual {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: 12px;
   margin: 0;
-  padding: var(--space-4);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  padding: 16px 20px 20px;
+  background-color: #fff;
+  border: 1px solid var(--ch-line);
+  border-radius: 4px;
 }
 
 .cortar-haste__visual legend {
-  padding: 0 var(--space-2);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
+  padding: 0 8px;
+  color: var(--ch-ink);
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -246,96 +240,93 @@
   display: inline-flex;
   min-height: 40px;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  color: var(--color-steel-700);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  gap: 8px;
+  padding: 0 18px;
+  color: var(--ch-text);
+  background-color: #fff;
+  border: 1px solid var(--ch-line);
+  border-radius: 4px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .cortar-haste__visual label:hover {
-  border-color: var(--ch-orange);
+  background-color: var(--ch-blue-soft);
+  border-color: var(--ch-blue);
 }
 
 .cortar-haste__visual label:has(input:checked) {
-  color: var(--ch-orange-deep);
-  background-color: var(--color-forge-50);
-  border-color: var(--ch-orange);
+  color: var(--ch-blue);
+  background-color: var(--ch-blue-tint);
+  border-color: var(--ch-blue);
+  box-shadow: inset 0 0 0 1px var(--ch-blue);
 }
 
 .cortar-haste__visual label:has(input:focus-visible) {
-  outline: 2px solid var(--ch-orange);
+  outline: 3px solid rgba(27, 88, 221, 0.35);
   outline-offset: 2px;
 }
 
 .cortar-haste__visual input {
   width: 16px;
   height: 16px;
-  accent-color: var(--ch-orange);
+  accent-color: var(--ch-blue);
 }
 
 /* ---------- Resultado ---------- */
 .cortar-haste__result {
-  padding: var(--space-3) var(--space-4);
-  color: var(--text-primary);
-  background-color: var(--color-forge-50);
-  border-left: 4px solid var(--ch-orange);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: var(--text-sm);
+  padding: 12px 16px;
+  color: var(--ch-ink);
+  background-color: var(--ch-blue-tint);
+  border-left: 3px solid var(--ch-blue);
+  border-radius: 0 4px 4px 0;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 /* ---------- Botões ----------
-   Pílulas sólidas com ícone, base mais escura que dá volume
-   (efeito de botão de painel) e que afunda ao clicar. */
+   Aprovar: azul sólido. Rejeitar e Voltar: brancos com contorno azul.
+   Raio de 4px, hover com leve elevação e sombra azulada. */
 .cortar-haste__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border-subtle);
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid #e8edf6;
 }
 
 .cortar-haste__button {
-  --btn-bg: var(--ch-orange);
-  --btn-base: var(--ch-orange-deep);
-  --btn-glow: rgba(234, 88, 12, 0.3);
-
   display: inline-flex;
   min-width: 150px;
-  min-height: 52px;
+  min-height: 46px;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-6);
-  color: #fff;
-  background-color: var(--btn-bg);
-  border: 0;
-  border-radius: var(--radius-full, 999px);
-  box-shadow:
-    0 4px 0 var(--btn-base),
-    0 8px 16px var(--btn-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  gap: 8px;
+  padding: 0 24px;
+  color: var(--ch-blue);
+  background-color: #fff;
+  border: 1px solid var(--ch-line-strong);
+  border-radius: 4px;
   font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
   transition:
-    filter var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
 }
 
-/* Ícone de cada ação */
 .cortar-haste__button::before {
   flex: none;
   width: 18px;
@@ -347,61 +338,71 @@
 }
 
 .cortar-haste__button:hover {
-  filter: brightness(1.08);
+  background-color: var(--ch-blue-soft);
+  border-color: var(--ch-blue);
+  box-shadow: 0 6px 16px rgba(27, 88, 221, 0.14);
   transform: translateY(-1px);
 }
 
 .cortar-haste__button:active {
-  filter: brightness(0.96);
-  transform: translateY(3px);
-  box-shadow:
-    0 1px 0 var(--btn-base),
-    0 2px 6px var(--btn-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background-color: var(--ch-blue-tint);
+  box-shadow: none;
+  transform: translateY(0);
 }
 
 .cortar-haste__button:focus-visible {
-  outline: 3px solid var(--color-steel-700);
-  outline-offset: 3px;
+  outline: 3px solid rgba(27, 88, 221, 0.4);
+  outline-offset: 2px;
 }
 
-/* Aprovar */
+/* Aprovar: azul sólido */
 .cortar-haste__button--approve {
-  --btn-bg: var(--color-approved-600);
-  --btn-base: var(--color-approved-700);
-  --btn-glow: rgba(21, 128, 61, 0.3);
+  color: #fff;
+  background-color: var(--ch-blue);
+  border-color: var(--ch-blue);
+}
+
+.cortar-haste__button--approve:hover {
+  color: #fff;
+  background-color: var(--ch-blue-hover);
+  border-color: var(--ch-blue-hover);
+  box-shadow: 0 8px 18px rgba(27, 88, 221, 0.3);
+}
+
+.cortar-haste__button--approve:active {
+  background-color: var(--ch-blue-deep);
+  border-color: var(--ch-blue-deep);
 }
 
 .cortar-haste__button--approve::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
 }
 
-/* Reprovar */
-.cortar-haste__button--reject {
-  --btn-bg: var(--color-rejected-600);
-  --btn-base: var(--color-rejected-700);
-  --btn-glow: rgba(185, 28, 28, 0.3);
-}
-
+/* Rejeitar: contorno azul */
 .cortar-haste__button--reject::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5l10 10M15 5L5 15'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231b58dd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5l10 10M15 5L5 15'/%3E%3C/svg%3E");
 }
 
-/* A tela de pré-visualização não possui .cortar-haste como ancestral. */
+/* Voltar: contorno azul (a pré-visualização não tem .cortar-haste como ancestral) */
 .cortar-haste__button--back {
-  --btn-bg: var(--color-forge-500);
-  --btn-base: var(--color-forge-600);
-  --btn-glow: rgba(194, 65, 12, 0.3);
+  color: var(--ch-blue);
+  background-color: #fff;
+  border-color: var(--ch-line-strong);
 }
 
 .cortar-haste__button--back::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 10H4M9 4.5L3.5 10 9 15.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231b58dd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 10H4M9 4.5L3.5 10 9 15.5'/%3E%3C/svg%3E");
+}
+
+.cortar-haste__button--back:hover {
+  background-color: var(--ch-blue-soft, #f5f8fe);
+  border-color: var(--ch-blue, #1b58dd);
 }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 640px) {
   .cortar-haste__heading {
-    padding: var(--space-5) var(--space-4) calc(var(--space-5) + 12px);
+    padding: 24px 20px 36px;
     background-position:
       left bottom,
       left bottom,
@@ -409,7 +410,7 @@
   }
 
   .cortar-haste__form {
-    padding: var(--space-4);
+    padding: 20px;
   }
 
   .cortar-haste__fields {
@@ -426,9 +427,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cortar-haste__field,
   .cortar-haste__field input,
   .cortar-haste__field select,
   .cortar-haste__field textarea,
+  .cortar-haste__equipment-selector,
   .cortar-haste__visual label,
   .cortar-haste__button {
     transition: none;
