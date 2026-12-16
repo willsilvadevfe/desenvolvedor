@@ -353,7 +353,7 @@ function App() {
               <div className="processes-section__updated">
                 <CalendarDays size={17} aria-hidden="true" />
                 <span>
-                  <small>Última atualização</small>
+                  <small>Data e Hora do Sistema</small>
                   <strong>{ultimaAtualizacaoFormatada}</strong>
                 </span>
                 <span
@@ -442,8 +442,9 @@ function App() {
               <span>
                 <strong>Dica</strong>
                 <small>
-                  Verifique se o equipamento está disponível antes de iniciar a
-                  inspeção.
+                  Verifique se banco de dados está cadastrando corretamente em
+                  Registros antes de iniciar uma inspeção, caso encontre algum
+                  erro acionar o desenvolvedor responsável.
                 </small>
               </span>
             </div>
