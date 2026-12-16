@@ -43,25 +43,27 @@
 }
 
 .forjar__remove-button {
-  color: var(--color-rejected-700);
+  color: #1b58dd;
   background-color: var(--bg-surface);
+  border-color: var(--border-strong);
 }
 
 .forjar__remove-button:hover {
-  background-color: var(--color-rejected-100);
-  border-color: var(--color-rejected-600);
+  background-color: #eef3fd;
+  border-color: #1b58dd;
 }
 
 .forjar__add-button {
   justify-self: start;
-  color: var(--color-forge-600);
-  background-color: var(--color-forge-50);
-  border-color: rgba(234, 88, 12, 0.3);
+  color: #fff;
+  background-color: #1b58dd;
+  border-color: #1b58dd;
 }
 
 .forjar__add-button:hover {
-  background-color: var(--accent-primary-soft);
-  border-color: var(--accent-primary);
+  background-color: #1548b8;
+  border-color: #1548b8;
+  box-shadow: 0 8px 18px rgba(27, 88, 221, 0.24);
 }
 
 .forjar__remove-button:focus-visible,

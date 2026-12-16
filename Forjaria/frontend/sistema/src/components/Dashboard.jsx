@@ -1,12 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
+  Clock3,
+  PieChart,
+  TrendingUp,
+  Trophy,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import "./Dashboard.css";
 
-const TIPOS = ["V", "VS", "XV"];
-const CORES_TIPO = ["#ea580c", "#2563eb", "#16a34a"];
-const CORES_GRAFICO = {
+const CORES = {
+  aprovada: "#15803d",
+  aprovadaSuave: "#dcfce7",
+  rejeitada: "#b91c1c",
+  rejeitadaSuave: "#fee2e2",
+  azul: "#1b58dd",
+  azulHover: "#1548b8",
+  azulSuave: "#eef3fd",
   texto: "#425468",
   grade: "#ecf0f5",
-  fundo: "#111923",
+  tooltip: "#111923",
 };
 
 let chartLibraryPromise;
@@ -16,13 +34,15 @@ function carregarBibliotecaDeGraficos() {
     chartLibraryPromise = import("chart.js").then((biblioteca) => {
       biblioteca.Chart.register(
         biblioteca.ArcElement,
+        biblioteca.BarController,
+        biblioteca.BarElement,
         biblioteca.CategoryScale,
+        biblioteca.DoughnutController,
         biblioteca.Filler,
         biblioteca.Legend,
         biblioteca.LineController,
         biblioteca.LineElement,
         biblioteca.LinearScale,
-        biblioteca.PieController,
         biblioteca.PointElement,
         biblioteca.Tooltip,
       );
@@ -55,7 +75,9 @@ function Grafico({ tipo, dados, opcoes, rotulo }) {
       })
       .catch((error) => {
         if (componenteAtivo) {
-          setErroGrafico(`Não foi possível carregar o gráfico: ${error.message}`);
+          setErroGrafico(
+            `Não foi possível carregar o gráfico: ${error.message}`,
+          );
         }
       });
 
@@ -76,59 +98,66 @@ function Grafico({ tipo, dados, opcoes, rotulo }) {
   return <canvas ref={canvasRef} role="img" aria-label={rotulo} />;
 }
 
-function obterContagemPorTipo(registros) {
-  return TIPOS.map(
-    (tipo) => registros.filter((registro) => registro.tipo === tipo).length,
-  );
+function obterData(registro) {
+  const data = new Date(registro.createdAt);
+  return Number.isNaN(data.getTime()) ? null : data;
 }
 
-function DashboardIcon({ tipo }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {tipo === "approved" && (
-        <>
-          <path d="M6 3.75h8.5L19 8.25V20a1.25 1.25 0 0 1-1.25 1.25h-10A1.75 1.75 0 0 1 6 19.5v-14A1.75 1.75 0 0 1 7.75 3.75Z" />
-          <path d="M14.5 4v4.5H19M9 12h6M9 15h2.5m1.5 2 1.4 1.4L18 15" />
-        </>
-      )}
-      {tipo === "rejected" && (
-        <>
-          <path d="M5 5.5h8l2 2H19v11.75A1.75 1.75 0 0 1 17.25 21h-10A2.25 2.25 0 0 1 5 18.75V5.5Z" />
-          <path d="M9 11h6m-6 3h2" />
-          <circle cx="16.5" cy="16.5" r="3.25" />
-          <path d="m15.4 15.4 2.2 2.2m0-2.2-2.2 2.2" />
-        </>
-      )}
-      {tipo === "ranking" && (
-        <>
-          <path d="M4 20h16M5.5 20v-6h4v6m1-10h4v10m1-5h4v5" />
-          <path d="m7.5 4 .9 1.8 2 .3-1.45 1.4.35 2L7.5 8.6l-1.8.95.35-2L4.6 6.1l2-.3L7.5 4Z" />
-          <path d="m16.5 3 .65 1.3 1.45.2-1.05 1.05.25 1.45-1.3-.7-1.3.7.25-1.45-1.05-1.05 1.45-.2L16.5 3Z" />
-        </>
-      )}
-      {tipo === "timeline" && (
-        <>
-          <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-          <path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M6.5 16l3-3 2.5 2 4-4 2 1" />
-          <circle cx="16" cy="11" r=".7" fill="currentColor" stroke="none" />
-        </>
-      )}
-    </svg>
-  );
+function obterChaveDia(data) {
+  return `${data.getFullYear()}-${data.getMonth()}-${data.getDate()}`;
+}
+
+function obterChaveMes(data) {
+  return `${data.getFullYear()}-${data.getMonth()}`;
+}
+
+function formatarDataCurta(valor) {
+  const data = obterData({ createdAt: valor });
+  if (!data) {
+    return "Data indisponível";
+  }
+
+  return data.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function obterIniciais(nome) {
+  return nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toLocaleUpperCase("pt-BR"))
+    .join("");
 }
 
 function Dashboard({ onVoltar }) {
+  const periodoDropdownRef = useRef(null);
+  const periodoSummaryRef = useRef(null);
+  const periodoOpcaoRefs = useRef([]);
   const [aprovacoes, setAprovacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [periodo, setPeriodo] = useState("30");
+  const [agora] = useState(() => new Date());
+
+  useEffect(() => {
+    const fecharAoClicarFora = (event) => {
+      if (
+        periodoDropdownRef.current &&
+        !periodoDropdownRef.current.contains(event.target)
+      ) {
+        periodoDropdownRef.current.open = false;
+      }
+    };
+
+    document.addEventListener("pointerdown", fecharAoClicarFora);
+    return () =>
+      document.removeEventListener("pointerdown", fecharAoClicarFora);
+  }, []);
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -141,7 +170,9 @@ function Dashboard({ onVoltar }) {
 
         const lista = await window.electronAPI.aprovacoes.listar();
         if (!Array.isArray(lista)) {
-          throw new Error("O backend retornou uma lista de aprovações inválida.");
+          throw new Error(
+            "O backend retornou uma lista de aprovações inválida.",
+          );
         }
 
         if (componenteAtivo) {
@@ -165,21 +196,32 @@ function Dashboard({ onVoltar }) {
     };
   }, []);
 
+  const aprovacoesDoPeriodo = useMemo(() => {
+    if (periodo === "all") {
+      return aprovacoes;
+    }
+
+    const inicio = new Date(agora);
+    inicio.setDate(inicio.getDate() - Number(periodo) + 1);
+    inicio.setHours(0, 0, 0, 0);
+
+    return aprovacoes.filter((registro) => {
+      const data = obterData(registro);
+      return data && data >= inicio && data <= agora;
+    });
+  }, [aprovacoes, periodo, agora]);
+
   const estatisticas = useMemo(() => {
-    const aprovadas = aprovacoes.filter(
+    const aprovadas = aprovacoesDoPeriodo.filter(
       (registro) => registro.status === "Aprovado",
     );
-    const rejeitadas = aprovacoes.filter(
+    const rejeitadas = aprovacoesDoPeriodo.filter(
       (registro) => registro.status === "Rejeitado",
     );
-    const total = aprovacoes.length;
-    const percentualAprovado = total
-      ? Math.round((aprovadas.length / total) * 100)
-      : 0;
-    const percentualRejeitado = total ? 100 - percentualAprovado : 0;
+    const decisoes = aprovadas.length + rejeitadas.length;
     const auditoresPorNome = new Map();
 
-    aprovacoes.forEach((registro) => {
+    aprovacoesDoPeriodo.forEach((registro) => {
       const nome = registro.auditor?.trim();
       if (!nome) {
         return;
@@ -201,115 +243,181 @@ function Dashboard({ onVoltar }) {
     });
 
     const auditores = [...auditoresPorNome.values()]
-      .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
+      .sort(
+        (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+      )
       .slice(0, 3);
 
+    const recentes = [...aprovacoesDoPeriodo]
+      .filter((registro) => obterData(registro))
+      .sort((a, b) => obterData(b).getTime() - obterData(a).getTime())
+      .slice(0, 4);
+
     return {
-      total,
+      total: aprovacoesDoPeriodo.length,
       aprovadas,
       rejeitadas,
-      percentualAprovado,
-      percentualRejeitado,
+      percentualAprovado: decisoes
+        ? Math.round((aprovadas.length / decisoes) * 100)
+        : 0,
+      percentualRejeitado: decisoes
+        ? 100 - Math.round((aprovadas.length / decisoes) * 100)
+        : 0,
       auditores,
+      recentes,
     };
-  }, [aprovacoes]);
+  }, [aprovacoesDoPeriodo]);
 
-  const dadosTiposAprovados = useMemo(
+  const dadosResultado = useMemo(
     () => ({
-      labels: TIPOS,
+      labels: ["Aprovadas", "Reprovadas"],
       datasets: [
         {
-          data: obterContagemPorTipo(estatisticas.aprovadas),
-          backgroundColor: CORES_TIPO,
+          data: [estatisticas.aprovadas.length, estatisticas.rejeitadas.length],
+          backgroundColor: [CORES.azul, "#cbd5e1"],
           borderColor: "#ffffff",
-          borderWidth: 3,
-          hoverOffset: 8,
+          borderWidth: 4,
+          hoverOffset: 6,
         },
       ],
     }),
-    [estatisticas.aprovadas],
+    [estatisticas.aprovadas.length, estatisticas.rejeitadas.length],
   );
 
-  const dadosTiposRejeitados = useMemo(
-    () => ({
-      labels: TIPOS,
-      datasets: [
-        {
-          data: obterContagemPorTipo(estatisticas.rejeitadas),
-          backgroundColor: CORES_TIPO,
-          borderColor: "#ffffff",
-          borderWidth: 3,
-          hoverOffset: 8,
-        },
-      ],
-    }),
-    [estatisticas.rejeitadas],
-  );
-
-  const agora = new Date();
-  const anoAtual = agora.getFullYear();
-  const mesAtual = agora.getMonth();
-  const quantidadeDiasNoMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
-  const rotuloMes = agora.toLocaleDateString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
-  const rotuloMesCapitalizado =
-    rotuloMes.charAt(0).toUpperCase() + rotuloMes.slice(1);
-
-  const dadosDiarios = useMemo(() => {
-    const contagemPorDia = Array(quantidadeDiasNoMes).fill(0);
+  const dadosEvolucao = useMemo(() => {
+    const meses = Array.from({ length: 12 }, (_, indice) => {
+      const data = new Date(
+        agora.getFullYear(),
+        agora.getMonth() - 11 + indice,
+        1,
+      );
+      return {
+        data,
+        chave: obterChaveMes(data),
+        total: 0,
+        aprovadas: 0,
+        rejeitadas: 0,
+      };
+    });
+    const mesesPorChave = new Map(meses.map((mes) => [mes.chave, mes]));
 
     aprovacoes.forEach((registro) => {
-      const data = new Date(registro.createdAt);
-      if (
-        !Number.isNaN(data.getTime()) &&
-        data.getFullYear() === anoAtual &&
-        data.getMonth() === mesAtual
-      ) {
-        contagemPorDia[data.getDate() - 1] += 1;
+      const data = obterData(registro);
+      const mes = data && mesesPorChave.get(obterChaveMes(data));
+      if (!mes) {
+        return;
+      }
+
+      if (registro.status === "Aprovado") {
+        mes.aprovadas += 1;
+        mes.total += 1;
+      } else if (registro.status === "Rejeitado") {
+        mes.rejeitadas += 1;
+        mes.total += 1;
       }
     });
 
     return {
-      labels: contagemPorDia.map((_, indice) =>
-        String(indice + 1).padStart(2, "0"),
+      labels: meses.map((mes) =>
+        mes.data.toLocaleDateString("pt-BR", { month: "short" }),
       ),
       datasets: [
         {
-          label: "Inspeções",
-          data: contagemPorDia,
-          borderColor: "#ea580c",
-          backgroundColor: "rgba(234, 88, 12, 0.12)",
+          label: "Aprovação",
+          data: meses.map((mes) =>
+            mes.total ? Math.round((mes.aprovadas / mes.total) * 100) : null,
+          ),
+          borderColor: CORES.azul,
+          backgroundColor: "rgba(27, 88, 221, 0.1)",
           pointBackgroundColor: "#ffffff",
-          pointBorderColor: "#ea580c",
+          pointBorderColor: CORES.azul,
           pointBorderWidth: 2,
           pointRadius: 3,
           pointHoverRadius: 5,
           fill: true,
           tension: 0.35,
+          spanGaps: false,
+        },
+        {
+          label: "Reprovação",
+          data: meses.map((mes) =>
+            mes.total ? Math.round((mes.rejeitadas / mes.total) * 100) : null,
+          ),
+          borderColor: CORES.rejeitada,
+          backgroundColor: "rgba(185, 28, 28, 0.06)",
+          pointBackgroundColor: "#ffffff",
+          pointBorderColor: CORES.rejeitada,
+          pointBorderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          fill: false,
+          tension: 0.35,
+          spanGaps: false,
         },
       ],
     };
-  }, [aprovacoes, anoAtual, mesAtual, quantidadeDiasNoMes]);
+  }, [aprovacoes, agora]);
 
-  const opcoesDistribuicao = useMemo(
+  const dadosSemanais = useMemo(() => {
+    const dias = Array.from({ length: 7 }, (_, indice) => {
+      const data = new Date(agora);
+      data.setDate(data.getDate() - 6 + indice);
+      data.setHours(0, 0, 0, 0);
+      return { data, chave: obterChaveDia(data), aprovadas: 0, rejeitadas: 0 };
+    });
+    const diasPorChave = new Map(dias.map((dia) => [dia.chave, dia]));
+
+    aprovacoes.forEach((registro) => {
+      const data = obterData(registro);
+      const dia = data && diasPorChave.get(obterChaveDia(data));
+      if (!dia) {
+        return;
+      }
+
+      if (registro.status === "Aprovado") {
+        dia.aprovadas += 1;
+      } else if (registro.status === "Rejeitado") {
+        dia.rejeitadas += 1;
+      }
+    });
+
+    return {
+      labels: dias.map((dia) =>
+        dia.data.toLocaleDateString("pt-BR", {
+          weekday: "short",
+          day: "2-digit",
+        }),
+      ),
+      datasets: [
+        {
+          label: "Aprovadas",
+          data: dias.map((dia) => dia.aprovadas),
+          backgroundColor: CORES.azul,
+          borderRadius: 5,
+          borderSkipped: false,
+          stack: "inspecoes",
+        },
+        {
+          label: "Reprovadas",
+          data: dias.map((dia) => dia.rejeitadas),
+          backgroundColor: "#cbd5e1",
+          borderRadius: 5,
+          borderSkipped: false,
+          stack: "inspecoes",
+        },
+      ],
+    };
+  }, [aprovacoes, agora]);
+
+  const opcoesRosca = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      cutout: "76%",
       plugins: {
-        legend: {
-          position: "bottom",
-          labels: {
-            color: CORES_GRAFICO.texto,
-            usePointStyle: true,
-            pointStyle: "circle",
-            padding: 20,
-            font: { family: "Inter, Segoe UI, sans-serif", size: 12 },
-          },
-        },
+        legend: { display: false },
         tooltip: {
-          backgroundColor: CORES_GRAFICO.fundo,
+          backgroundColor: CORES.tooltip,
           padding: 12,
           callbacks: {
             label: (context) => ` ${context.label}: ${context.parsed} peças`,
@@ -320,7 +428,7 @@ function Dashboard({ onVoltar }) {
     [],
   );
 
-  const opcoesLinha = useMemo(
+  const opcoesEvolucao = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
@@ -328,10 +436,11 @@ function Dashboard({ onVoltar }) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: CORES_GRAFICO.fundo,
+          backgroundColor: CORES.tooltip,
           padding: 12,
           callbacks: {
-            label: (context) => ` ${context.parsed.y} inspeções`,
+            label: (context) =>
+              ` ${context.dataset.label}: ${context.parsed.y}%`,
           },
         },
       },
@@ -339,26 +448,56 @@ function Dashboard({ onVoltar }) {
         x: {
           grid: { display: false },
           ticks: {
-            color: CORES_GRAFICO.texto,
-            autoSkip: false,
+            color: CORES.texto,
             maxRotation: 0,
             font: { family: "Inter, Segoe UI, sans-serif", size: 10 },
           },
-          title: {
-            display: true,
-            text: "Dia do mês",
-            color: CORES_GRAFICO.texto,
-            font: { family: "Inter, Segoe UI, sans-serif", size: 11 },
+        },
+        y: {
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 25,
+            color: CORES.texto,
+            callback: (valor) => `${valor}%`,
+          },
+          grid: { color: CORES.grade },
+        },
+      },
+    }),
+    [],
+  );
+
+  const opcoesSemanais = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: CORES.tooltip,
+          padding: 12,
+          callbacks: {
+            label: (context) =>
+              ` ${context.dataset.label}: ${context.parsed.y}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { display: false },
+          ticks: {
+            color: CORES.texto,
+            maxRotation: 0,
+            font: { family: "Inter, Segoe UI, sans-serif", size: 10 },
           },
         },
         y: {
+          stacked: true,
           beginAtZero: true,
-          ticks: {
-            precision: 0,
-            stepSize: 1,
-            color: CORES_GRAFICO.texto,
-          },
-          grid: { color: CORES_GRAFICO.grade },
+          ticks: { precision: 0, color: CORES.texto },
+          grid: { color: CORES.grade },
         },
       },
     }),
@@ -366,49 +505,132 @@ function Dashboard({ onVoltar }) {
   );
 
   const dadosDisponiveis = !carregando && !erro;
+  const rotuloPeriodo =
+    periodo === "all" ? "Todo o período" : `Últimos ${periodo} dias`;
+  const opcoesPeriodo = [
+    { valor: "30", rotulo: "Últimos 30 dias" },
+    { valor: "90", rotulo: "Últimos 90 dias" },
+    { valor: "all", rotulo: "Todo o período" },
+  ];
+
+  const selecionarPeriodo = (valor) => {
+    setPeriodo(valor);
+    periodoDropdownRef.current.open = false;
+    periodoSummaryRef.current?.focus();
+  };
+
+  const lidarComTecladoPeriodo = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      periodoDropdownRef.current.open = false;
+      periodoSummaryRef.current?.focus();
+      return;
+    }
+
+    if (
+      event.target === periodoSummaryRef.current &&
+      ["ArrowDown", "ArrowUp"].includes(event.key)
+    ) {
+      event.preventDefault();
+      periodoDropdownRef.current.open = true;
+      const indiceSelecionado = opcoesPeriodo.findIndex(
+        (opcao) => opcao.valor === periodo,
+      );
+      periodoOpcaoRefs.current[indiceSelecionado]?.focus();
+      return;
+    }
+
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      return;
+    }
+
+    const indiceAtual = periodoOpcaoRefs.current.indexOf(event.target);
+    if (indiceAtual < 0) {
+      return;
+    }
+
+    event.preventDefault();
+    const indiceSeguinte =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? opcoesPeriodo.length - 1
+          : (indiceAtual +
+              (event.key === "ArrowDown" ? 1 : opcoesPeriodo.length - 1)) %
+            opcoesPeriodo.length;
+    periodoOpcaoRefs.current[indiceSeguinte]?.focus();
+  };
 
   return (
     <div className="dashboard">
-      <div className="dashboard__header">
-        <div className="dashboard__header-left">
+      <header className="dashboard__header">
+        <div className="dashboard__heading">
           <button
             type="button"
             className="dashboard__back"
             onClick={onVoltar}
             aria-label="Voltar para o início"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              width="18"
-              height="18"
-            >
-              <path
-                d="M19 12H5M5 12L11 18M5 12L11 6"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Voltar
+            <ArrowLeft size={17} aria-hidden="true" />
+            <span>Voltar</span>
           </button>
           <div>
-            <h2 className="dashboard__title">Dashboard de qualidade</h2>
+            <h2 className="dashboard__title">Dashboard da Qualidade</h2>
             <p className="dashboard__subtitle">
-              Indicadores e tendências das inspeções registradas.
+              Visão geral das inspeções e indicadores de qualidade
             </p>
           </div>
         </div>
-        <span className="dashboard__badge">
-          {carregando
-            ? "Carregando dados..."
-            : erro
-              ? "Dados indisponíveis"
-              : `${estatisticas.total} inspeções registradas`}
-        </span>
-      </div>
+        <details
+          className="dashboard__period-control"
+          ref={periodoDropdownRef}
+          onKeyDown={lidarComTecladoPeriodo}
+        >
+          <summary
+            className="dashboard__period-summary"
+            ref={periodoSummaryRef}
+            aria-label={`Período selecionado: ${rotuloPeriodo}`}
+          >
+            <CalendarDays size={18} aria-hidden="true" />
+            <span>
+              <small>Período</small>
+              <strong>{rotuloPeriodo}</strong>
+            </span>
+            <ChevronDown
+              className="dashboard__period-chevron"
+              size={16}
+              aria-hidden="true"
+            />
+          </summary>
+          <div
+            className="dashboard__period-menu"
+            role="group"
+            aria-label="Filtrar indicadores por período"
+          >
+            {opcoesPeriodo.map((opcao, indice) => (
+              <button
+                key={opcao.valor}
+                ref={(element) => {
+                  periodoOpcaoRefs.current[indice] = element;
+                }}
+                type="button"
+                className={`dashboard__period-option ${
+                  periodo === opcao.valor
+                    ? "dashboard__period-option--selected"
+                    : ""
+                }`}
+                aria-pressed={periodo === opcao.valor}
+                onClick={() => selecionarPeriodo(opcao.valor)}
+              >
+                <span>{opcao.rotulo}</span>
+                {periodo === opcao.valor && (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
+        </details>
+      </header>
 
       {erro && (
         <p className="dashboard__error" role="alert">
@@ -417,7 +639,10 @@ function Dashboard({ onVoltar }) {
       )}
 
       <section className="dashboard__metrics" aria-label="Indicadores gerais">
-        <article className="dashboard__metric-card dashboard__metric-card--azul">
+        <article className="dashboard__metric-card dashboard__metric-card--total">
+          <span className="dashboard__metric-icon">
+            <ClipboardCheck size={23} aria-hidden="true" />
+          </span>
           <div>
             <span className="dashboard__metric-valor">
               {dadosDisponiveis ? estatisticas.total : "—"}
@@ -425,204 +650,318 @@ function Dashboard({ onVoltar }) {
             <span className="dashboard__metric-label">Total de inspeções</span>
           </div>
         </article>
-
-        <article className="dashboard__metric-card dashboard__metric-card--verde">
-          <div>
+        <article className="dashboard__metric-card dashboard__metric-card--approved">
+          <span className="dashboard__metric-icon dashboard__metric-icon--approved">
+            <CheckCircle2 size={23} aria-hidden="true" />
+          </span>
+          <div className="dashboard__metric-content">
             <span className="dashboard__metric-valor">
               {dadosDisponiveis ? estatisticas.aprovadas.length : "—"}
             </span>
             <span className="dashboard__metric-label">Peças aprovadas</span>
+            <span className="dashboard__metric-progress">
+              <span
+                className="dashboard__metric-progress-fill dashboard__metric-progress-fill--approved"
+                style={{
+                  width: `${dadosDisponiveis ? estatisticas.percentualAprovado : 0}%`,
+                }}
+              />
+            </span>
           </div>
         </article>
-
-        <article className="dashboard__metric-card dashboard__metric-card--vermelho">
-          <div>
+        <article className="dashboard__metric-card dashboard__metric-card--rejected">
+          <span className="dashboard__metric-icon dashboard__metric-icon--rejected">
+            <XCircle size={23} aria-hidden="true" />
+          </span>
+          <div className="dashboard__metric-content">
             <span className="dashboard__metric-valor">
               {dadosDisponiveis ? estatisticas.rejeitadas.length : "—"}
             </span>
-            <span className="dashboard__metric-label">Peças rejeitadas</span>
+            <span className="dashboard__metric-label">Peças reprovadas</span>
+            <span className="dashboard__metric-progress">
+              <span
+                className="dashboard__metric-progress-fill dashboard__metric-progress-fill--rejected"
+                style={{
+                  width: `${dadosDisponiveis ? estatisticas.percentualRejeitado : 0}%`,
+                }}
+              />
+            </span>
           </div>
         </article>
-
-        <article className="dashboard__metric-card dashboard__metric-card--laranja">
-          <div className="dashboard__metric-rates">
-            <span className="dashboard__metric-label">Índice de decisões</span>
-            <div className="dashboard__rate-pair">
-              <span className="dashboard__rate dashboard__rate--approved">
-                {dadosDisponiveis
-                  ? `${estatisticas.percentualAprovado}% aprovadas`
-                  : "—"}
-              </span>
-              <span className="dashboard__rate dashboard__rate--rejected">
-                {dadosDisponiveis
-                  ? `${estatisticas.percentualRejeitado}% rejeitadas`
-                  : "—"}
-              </span>
-            </div>
+        <article className="dashboard__metric-card dashboard__metric-card--rate">
+          <span className="dashboard__rate-icon">
+            <TrendingUp size={25} aria-hidden="true" />
+          </span>
+          <div>
+            <span className="dashboard__metric-label">Índice de aprovação</span>
+            <span className="dashboard__rate-value">
+              {dadosDisponiveis ? `${estatisticas.percentualAprovado}%` : "—"}
+            </span>
           </div>
         </article>
       </section>
 
-      <section className="dashboard__charts" aria-label="Gráficos de inspeção">
-        <article className="dashboard__chart-box dashboard__chart-box--approved">
-          <div className="dashboard__chart-header">
-            <div className="dashboard__chart-heading">
-              <span className="dashboard__chart-icon dashboard__chart-icon--approved">
-                <DashboardIcon tipo="approved" />
+      <section className="dashboard__grid" aria-label="Análise de qualidade">
+        <article className="dashboard__panel dashboard__panel--distribution">
+          <div className="dashboard__panel-header">
+            <div className="dashboard__panel-title-wrap">
+              <span className="dashboard__panel-icon">
+                <PieChart size={18} aria-hidden="true" />
               </span>
-              <div>
-                <h3 className="dashboard__chart-title">Tipos aprovados</h3>
-                <p className="dashboard__chart-description">
-                  Distribuição por tipo de válvula
-                </p>
-              </div>
+              <h3 className="dashboard__panel-title">
+                Resultado das inspeções
+              </h3>
             </div>
-            <span className="dashboard__chart-tag">Por tipo</span>
+            <span className="dashboard__panel-period">{rotuloPeriodo}</span>
           </div>
-          <div className="dashboard__pie-chart">
+          <div className="dashboard__distribution">
             {carregando ? (
               <p className="dashboard__chart-message">Carregando gráfico...</p>
-            ) : estatisticas.aprovadas.length === 0 ? (
+            ) : estatisticas.aprovadas.length +
+                estatisticas.rejeitadas.length ===
+              0 ? (
               <p className="dashboard__chart-message">
-                Ainda não há peças aprovadas.
+                Não há resultados para este período.
               </p>
             ) : (
-              <Grafico
-                tipo="pie"
-                dados={dadosTiposAprovados}
-                opcoes={opcoesDistribuicao}
-                rotulo="Distribuição dos tipos de peças aprovadas"
-              />
-            )}
-          </div>
-        </article>
-
-        <article className="dashboard__chart-box dashboard__chart-box--rejected">
-          <div className="dashboard__chart-header">
-            <div className="dashboard__chart-heading">
-              <span className="dashboard__chart-icon dashboard__chart-icon--rejected">
-                <DashboardIcon tipo="rejected" />
-              </span>
-              <div>
-                <h3 className="dashboard__chart-title">Tipos rejeitados</h3>
-                <p className="dashboard__chart-description">
-                  Distribuição por tipo de válvula
-                </p>
-              </div>
-            </div>
-            <span className="dashboard__chart-tag">Por tipo</span>
-          </div>
-          <div className="dashboard__pie-chart">
-            {carregando ? (
-              <p className="dashboard__chart-message">Carregando gráfico...</p>
-            ) : estatisticas.rejeitadas.length === 0 ? (
-              <p className="dashboard__chart-message">
-                Ainda não há peças rejeitadas.
-              </p>
-            ) : (
-              <Grafico
-                tipo="pie"
-                dados={dadosTiposRejeitados}
-                opcoes={opcoesDistribuicao}
-                rotulo="Distribuição dos tipos de peças rejeitadas"
-              />
-            )}
-          </div>
-        </article>
-
-        <article className="dashboard__chart-box dashboard__chart-box--ranking">
-          <div className="dashboard__chart-header">
-            <div className="dashboard__chart-heading">
-              <span className="dashboard__chart-icon dashboard__chart-icon--ranking">
-                <DashboardIcon tipo="ranking" />
-              </span>
-              <div>
-                <h3 className="dashboard__chart-title">Auditores em destaque</h3>
-                <p className="dashboard__chart-description">
-                  Top 3 por quantidade de registros
-                </p>
-              </div>
-            </div>
-            <span className="dashboard__chart-tag">Ranking</span>
-          </div>
-          <div className="dashboard__ranking">
-            {carregando ? (
-              <p className="dashboard__chart-message">Carregando ranking...</p>
-            ) : estatisticas.auditores.length === 0 ? (
-              <p className="dashboard__chart-message">
-                Ainda não há registros de auditores.
-              </p>
-            ) : (
-              estatisticas.auditores.map((auditor, indice) => (
-                <div className="dashboard__auditor-row" key={auditor.nome}>
-                  <span
-                    className={`dashboard__rank dashboard__rank--${indice + 1}`}
-                    aria-label={`Posição ${indice + 1}`}
-                  >
-                    {String(indice + 1).padStart(2, "0")}
-                  </span>
-                  <div className="dashboard__auditor-info">
-                    <strong>{auditor.nome}</strong>
-                    <span>
-                      <span className="dashboard__auditor-approved">
-                        {auditor.aprovadas} aprovadas
-                      </span>
-                      <span aria-hidden="true"> · </span>
-                      <span className="dashboard__auditor-rejected">
-                        {auditor.rejeitadas} rejeitadas
-                      </span>
-                    </span>
+              <>
+                <div className="dashboard__donut">
+                  <Grafico
+                    tipo="doughnut"
+                    dados={dadosResultado}
+                    opcoes={opcoesRosca}
+                    rotulo={`Resultado: ${estatisticas.percentualAprovado}% aprovadas`}
+                  />
+                  <div className="dashboard__donut-center" aria-hidden="true">
+                    <strong>{estatisticas.percentualAprovado}%</strong>
+                    <span>Aprovação</span>
                   </div>
-                  <span className="dashboard__auditor-total">
-                    {auditor.total}
-                    <small> registros</small>
-                  </span>
                 </div>
-              ))
+                <div className="dashboard__result-legend">
+                  <div className="dashboard__result-item">
+                    <span className="dashboard__legend-dot dashboard__legend-dot--approved" />
+                    <span>Aprovadas</span>
+                    <strong>{estatisticas.aprovadas.length}</strong>
+                    <small>{estatisticas.percentualAprovado}%</small>
+                  </div>
+                  <div className="dashboard__result-item">
+                    <span className="dashboard__legend-dot dashboard__legend-dot--rejected" />
+                    <span>Reprovadas</span>
+                    <strong>{estatisticas.rejeitadas.length}</strong>
+                    <small>{estatisticas.percentualRejeitado}%</small>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         </article>
 
-        <article className="dashboard__chart-box dashboard__chart-box--wide">
-          <div className="dashboard__chart-header">
-            <div className="dashboard__chart-heading">
-              <span className="dashboard__chart-icon dashboard__chart-icon--timeline">
-                <DashboardIcon tipo="timeline" />
+        <article className="dashboard__panel dashboard__panel--trend">
+          <div className="dashboard__panel-header">
+            <div className="dashboard__panel-title-wrap">
+              <span className="dashboard__panel-icon">
+                <TrendingUp size={18} aria-hidden="true" />
               </span>
-              <div>
-                <h3 className="dashboard__chart-title">
-                  Inspeções por dia
-                </h3>
-                <p className="dashboard__chart-description">
-                  Volume diário durante {rotuloMesCapitalizado}
-                </p>
-              </div>
+              <h3 className="dashboard__panel-title">Evolução da qualidade</h3>
             </div>
-            <span className="dashboard__chart-tag">
-              {quantidadeDiasNoMes} dias
+            <div className="dashboard__chart-legend">
+              <span>
+                <i className="dashboard__legend-dot dashboard__legend-dot--approved" />
+                Aprovação
+              </span>
+              <span>
+                <i className="dashboard__legend-dot dashboard__legend-dot--rejected" />
+                Reprovação
+              </span>
+            </div>
+          </div>
+          <div className="dashboard__trend-chart">
+            {carregando ? (
+              <p className="dashboard__chart-message">
+                Carregando histórico...
+              </p>
+            ) : (
+              <Grafico
+                tipo="line"
+                dados={dadosEvolucao}
+                opcoes={opcoesEvolucao}
+                rotulo="Evolução mensal dos índices de aprovação e reprovação"
+              />
+            )}
+          </div>
+          <p className="dashboard__chart-footnote">
+            Percentual mensal sobre as inspeções concluídas
+          </p>
+        </article>
+
+        <article className="dashboard__panel dashboard__panel--weekly">
+          <div className="dashboard__panel-header">
+            <div className="dashboard__panel-title-wrap">
+              <span className="dashboard__panel-icon">
+                <CalendarDays size={18} aria-hidden="true" />
+              </span>
+              <h3 className="dashboard__panel-title">Inspeções por dia</h3>
+            </div>
+            <span className="dashboard__panel-period">Últimos 7 dias</span>
+          </div>
+          <div className="dashboard__weekly-chart">
+            {carregando ? (
+              <p className="dashboard__chart-message">
+                Carregando histórico...
+              </p>
+            ) : (
+              <Grafico
+                tipo="bar"
+                dados={dadosSemanais}
+                opcoes={opcoesSemanais}
+                rotulo="Inspeções aprovadas e reprovadas nos últimos sete dias"
+              />
+            )}
+          </div>
+          <div className="dashboard__chart-legend dashboard__chart-legend--below">
+            <span>
+              <i className="dashboard__legend-dot dashboard__legend-dot--approved" />
+              Aprovadas
+            </span>
+            <span>
+              <i className="dashboard__legend-dot dashboard__legend-dot--rejected" />
+              Reprovadas
             </span>
           </div>
-          <div className="dashboard__line-scroll">
-            <div className="dashboard__line-chart">
-              {carregando ? (
-                <p className="dashboard__chart-message">
-                  Carregando histórico...
-                </p>
-              ) : (
-                <Grafico
-                  tipo="line"
-                  dados={dadosDiarios}
-                  opcoes={opcoesLinha}
-                  rotulo={`Inspeções realizadas em cada dia de ${rotuloMesCapitalizado}`}
-                />
-              )}
+        </article>
+
+        <article className="dashboard__panel dashboard__panel--auditors">
+          <div className="dashboard__panel-header">
+            <div className="dashboard__panel-title-wrap">
+              <span className="dashboard__panel-icon">
+                <Trophy size={18} aria-hidden="true" />
+              </span>
+              <h3 className="dashboard__panel-title">Auditores em destaque</h3>
             </div>
+            <span className="dashboard__panel-period">{rotuloPeriodo}</span>
           </div>
-          {!carregando && (
-            <p className="dashboard__chart-footnote">
-              Dias sem inspeções são exibidos com valor zero.
-            </p>
-          )}
+          <div className="dashboard__auditors">
+            {carregando ? (
+              <p className="dashboard__chart-message">
+                Carregando auditores...
+              </p>
+            ) : estatisticas.auditores.length === 0 ? (
+              <p className="dashboard__chart-message">
+                Não há registros de auditores neste período.
+              </p>
+            ) : (
+              estatisticas.auditores.map((auditor, indice) => {
+                const maiorTotal = estatisticas.auditores[0].total;
+                const participacao = Math.round(
+                  (auditor.total / estatisticas.total) * 100,
+                );
+
+                return (
+                  <div className="dashboard__auditor-row" key={auditor.nome}>
+                    <span
+                      className="dashboard__avatar"
+                      aria-hidden="true"
+                      data-rank={indice + 1}
+                    >
+                      {obterIniciais(auditor.nome) || (
+                        <UserRound size={17} aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="dashboard__auditor-main">
+                      <div className="dashboard__auditor-topline">
+                        <strong title={auditor.nome}>{auditor.nome}</strong>
+                        <span>{auditor.total} inspeções</span>
+                      </div>
+                      <div
+                        className="dashboard__auditor-progress"
+                        role="progressbar"
+                        aria-label={`${auditor.nome}: ${participacao}% das inspeções no período`}
+                        aria-valuenow={participacao}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <span
+                          style={{
+                            width: `${(auditor.total / maiorTotal) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <span className="dashboard__auditor-share">
+                      {participacao}%
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </article>
+
+        <article className="dashboard__panel dashboard__panel--recent">
+          <div className="dashboard__panel-header">
+            <div className="dashboard__panel-title-wrap">
+              <span className="dashboard__panel-icon">
+                <Clock3 size={18} aria-hidden="true" />
+              </span>
+              <h3 className="dashboard__panel-title">Inspeções recentes</h3>
+            </div>
+            <span className="dashboard__panel-period">{rotuloPeriodo}</span>
+          </div>
+          <div className="dashboard__recent-table-wrap">
+            <table className="dashboard__recent-table">
+              <thead>
+                <tr>
+                  <th scope="col">Data</th>
+                  <th scope="col">Resultado</th>
+                  <th scope="col">Responsável</th>
+                </tr>
+              </thead>
+              <tbody>
+                {carregando ? (
+                  <tr>
+                    <td colSpan="3" className="dashboard__table-message">
+                      Carregando inspeções...
+                    </td>
+                  </tr>
+                ) : estatisticas.recentes.length === 0 ? (
+                  <tr>
+                    <td colSpan="3" className="dashboard__table-message">
+                      Nenhuma inspeção neste período.
+                    </td>
+                  </tr>
+                ) : (
+                  estatisticas.recentes.map((registro) => {
+                    const aprovada = registro.status === "Aprovado";
+                    return (
+                      <tr key={registro.id}>
+                        <td>{formatarDataCurta(registro.createdAt)}</td>
+                        <td>
+                          <span
+                            className={`dashboard__status ${aprovada ? "dashboard__status--approved" : "dashboard__status--rejected"}`}
+                          >
+                            {aprovada ? (
+                              <CheckCircle2 size={13} aria-hidden="true" />
+                            ) : (
+                              <XCircle size={13} aria-hidden="true" />
+                            )}
+                            {aprovada ? "Aprovada" : "Reprovada"}
+                          </span>
+                        </td>
+                        <td title={registro.auditor}>
+                          {registro.auditor || "—"}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="dashboard__recent-caption">
+            {dadosDisponiveis
+              ? `Exibindo ${estatisticas.recentes.length} de ${estatisticas.total} inspeções`
+              : "Atualizado com os registros disponíveis"}
+          </p>
         </article>
       </section>
     </div>

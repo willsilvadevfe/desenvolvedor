@@ -32,8 +32,7 @@ let isQuitting = false;
 let isBackendLeader = false;
 let pdfSettingsWriteQueue = Promise.resolve();
 const LOCAL_BACKEND_PORT = 31871;
-const GITHUB_REPOSITORY_URL =
-  "https://github.com/willsilvadevfe/desenvolvedor";
+const GITHUB_PROFILE_URL = "https://github.com/willsilvadevfe";
 
 const assertTrustedSender = (event) => {
   if (
@@ -52,7 +51,7 @@ ipcMain.handle("app:sair", (event) => {
 
 ipcMain.handle("app:abrir-github", (event) => {
   assertTrustedSender(event);
-  return shell.openExternal(GITHUB_REPOSITORY_URL);
+  return shell.openExternal(GITHUB_PROFILE_URL);
 });
 
 const requestBackend = async (endpoint, options) => {

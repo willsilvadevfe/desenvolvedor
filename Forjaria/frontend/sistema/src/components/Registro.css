@@ -1,95 +1,44 @@
-/* ==========================================================================
-   Registro de Aprovações
-   ========================================================================== */
-
 .registro {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100vh - 44px);
+  color: #10254a;
 }
 
-/* ── Cabeçalho ── */
 .registro__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
   position: relative;
-}
-
-.registro__header::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 56px;
-  height: 2px;
-  background: var(--accent-primary);
-  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 68px;
+  padding: 0 0 0 14px;
+  border-left: 4px solid #1b58dd;
 }
 
 .registro__header-left {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 12px;
+  min-width: 0;
 }
 
 .registro__back {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
-}
-
-.registro__back:hover {
-  color: var(--accent-primary);
-  border-color: rgba(234, 88, 12, 0.3);
-  background: var(--accent-primary-soft);
-}
-
-.registro__title {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-.registro__subtitle {
-  margin-top: 2px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.registro__header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.registro__btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 0;
+  border: 1px solid #dce7f8;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #1b58dd;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -97,54 +46,144 @@
     background-color var(--transition-fast);
 }
 
+.registro__back:hover {
+  border-color: #1b58dd;
+  background: #eaf1ff;
+}
+
+.registro__heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #123b88, #1b58dd);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(27, 88, 221, 0.18);
+}
+
+.registro__title {
+  color: #10254a;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.registro__subtitle {
+  margin-top: 3px;
+  color: #465c7d;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.registro__header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.registro__btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d9e4f4;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #10254a;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(11, 42, 87, 0.045);
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
 .registro__btn-secondary:hover:not(:disabled) {
-  color: var(--color-cobalt-700);
-  border-color: var(--color-cobalt-100);
-  background: var(--color-cobalt-50);
+  border-color: #9bbcff;
+  background: #fff;
+  color: #1b58dd;
+  box-shadow: 0 5px 14px rgba(27, 88, 221, 0.1);
 }
 
 .registro__btn-secondary:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.55;
+}
+
+.registro__btn-secondary:focus-visible,
+.registro__back:focus-visible,
+.registro__filter-clear:focus-visible,
+.registro__page-btn:focus-visible {
+  outline: 3px solid rgba(27, 88, 221, 0.28);
+  outline-offset: 2px;
+}
+
+.registro__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid #d9e6ff;
+  border-radius: 999px;
+  background: #eaf1ff;
+  color: #1b58dd;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .registro__filters {
   display: flex;
   align-items: end;
-  gap: var(--space-4);
+  gap: 14px;
   flex-wrap: wrap;
-  padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-sm);
+  padding: 16px;
+  border: 1px solid #dce7f8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(11, 42, 87, 0.055);
 }
 
 .registro__filter-field {
   display: grid;
-  gap: var(--space-1);
+  gap: 6px;
   min-width: min(100%, 280px);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  color: #465c7d;
+  font-size: 0.72rem;
+  font-weight: 650;
 }
 
 .registro__filter-field input,
 .registro__filter-field select {
-  min-height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d9e4f4;
+  border-radius: 9px;
+  background: #fff;
+  color: #10254a;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 0.82rem;
 }
 
 .registro__filter-field input:focus,
 .registro__filter-field select:focus {
-  border-color: var(--border-focus);
-  outline: 2px solid var(--border-focus);
+  border-color: #1b58dd;
+  outline: 3px solid rgba(27, 88, 221, 0.16);
   outline-offset: 1px;
 }
 
@@ -153,14 +192,15 @@
 }
 
 .registro__filter-clear {
-  min-height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #d9e4f4;
+  border-radius: 9px;
+  background: #fff;
+  color: #465c7d;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -169,107 +209,156 @@
 }
 
 .registro__filter-clear:hover {
-  color: var(--color-cobalt-700);
-  border-color: var(--color-cobalt-100);
-  background: var(--color-cobalt-50);
-}
-
-.registro__badge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-cobalt-50);
-  border: 1px solid var(--color-cobalt-100);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-cobalt-700);
-  white-space: nowrap;
+  border-color: #9bbcff;
+  background: #eef3fd;
+  color: #1b58dd;
 }
 
 .registro__error {
+  padding: 12px 14px;
+  border: 1px solid var(--color-rejected-100);
+  border-radius: 10px;
+  background: #fff7f7;
   color: var(--color-rejected-700);
   font-size: var(--text-sm);
 }
 
-/* ── Tabela ── */
+.registro__results {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d9e4f4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(11, 42, 87, 0.075);
+}
+
 .registro__table-wrapper {
+  min-width: 0;
   overflow-x: auto;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  background: #fff;
 }
 
 .registro__table {
   width: 100%;
   min-width: 900px;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  table-layout: fixed;
+  font-size: 0.82rem;
   white-space: nowrap;
 }
 
+.registro__table th:nth-child(1) {
+  width: 7%;
+}
+
+.registro__table th:nth-child(2) {
+  width: 18%;
+}
+
+.registro__table th:nth-child(3) {
+  width: 14%;
+}
+
+.registro__table th:nth-child(4) {
+  width: 16%;
+}
+
+.registro__table th:nth-child(5) {
+  width: 7%;
+}
+
+.registro__table th:nth-child(6) {
+  width: 8%;
+}
+
+.registro__table th:nth-child(7) {
+  width: 18%;
+}
+
+.registro__table th:nth-child(8) {
+  width: 12%;
+}
+
+.registro__th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 15px 13px;
+  border-bottom: 1px solid #123b88;
+  background: linear-gradient(105deg, #10377f, #174db0);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.025em;
+  text-align: left;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.registro__th:first-child {
+  padding-left: 20px;
+}
+
 .registro__table tbody tr {
+  height: 58px;
   transition: background-color var(--transition-fast);
 }
 
 .registro__table tbody tr:nth-child(even) {
-  background: var(--color-steel-50);
+  background: #f7faff;
 }
 
 .registro__table tbody tr:hover {
-  background: var(--accent-primary-soft);
+  background: #edf4ff;
 }
 
 .registro__table td {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  overflow: hidden;
+  padding: 11px 13px;
+  border-bottom: 1px solid #e8eef8;
+  color: #10254a;
+  text-overflow: ellipsis;
   vertical-align: middle;
 }
 
-.registro__th {
-  text-align: left;
-  padding: var(--space-4);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-  background: var(--color-cobalt-700);
-  border-bottom: 1px solid var(--color-cobalt-700);
-  user-select: none;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.registro__table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
-.registro__th:first-child {
-  border-radius: var(--radius-lg) 0 0 0;
+.registro__table td:first-child {
+  padding-left: 20px;
 }
 
-.registro__th:last-child {
-  border-radius: 0 var(--radius-lg) 0 0;
+.registro__cell-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  color: #10254a;
 }
 
-/* ── Estado vazio ── */
-.registro__table td.registro__empty {
-  padding: var(--space-6);
-  color: var(--text-secondary);
-  text-align: center;
+.registro__cell-with-icon svg {
+  flex: 0 0 auto;
+  color: #123b88;
+  stroke-width: 2.2;
 }
 
 .registro__id {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-cobalt-100);
-  border-radius: var(--radius-md);
-  background: var(--color-cobalt-50);
-  color: var(--color-cobalt-700);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1452c7;
+  font-size: 0.78rem;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
@@ -277,24 +366,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 94px;
-  padding: var(--space-1) var(--space-3);
+  gap: 7px;
+  min-width: 116px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
+  border-radius: 999px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .registro__status--approved {
-  color: var(--color-approved-700);
-  background: var(--color-approved-100);
-  border-color: var(--color-approved-100);
+  border-color: #c4f1de;
+  background: #d7f6e8;
+  color: #08613b;
 }
 
 .registro__status--rejected {
-  color: var(--color-rejected-700);
-  background: var(--color-rejected-100);
-  border-color: var(--color-rejected-100);
+  border-color: #ffd9dc;
+  background: #ffeaec;
+  color: #b4232c;
 }
 
 .registro__document {
@@ -305,22 +396,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
+  width: 38px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--color-rejected-100);
-  border-radius: var(--radius-full);
-  background: var(--color-rejected-100);
-  color: var(--color-rejected-700);
+  border: 1px solid #ffd9dc;
+  border-radius: 999px;
+  background: #ffeaec;
+  color: #b4232c;
   cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .registro__rejection-icon:hover {
-  filter: brightness(0.96);
+  border-color: #f3a5ab;
+  background: #ffdbdf;
 }
 
-.registro__rejection-icon:focus-visible {
-  outline: 2px solid var(--border-focus);
+.registro__rejection-icon:focus-visible,
+.registro__pdf-button:focus-visible {
+  outline: 2px solid #1b58dd;
   outline-offset: 2px;
 }
 
@@ -328,93 +424,106 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-width: 72px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  gap: 7px;
+  min-width: 78px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #8db4ff;
+  border-radius: 999px;
+  background: #fff;
+  color: #1458df;
   font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: not-allowed;
-  opacity: 0.72;
-}
-
-.registro__pdf-button:disabled {
-  pointer-events: none;
-}
-
-.registro__pdf-button:not(:disabled) {
-  border-style: solid;
-  border-color: var(--color-approved-100);
-  color: var(--color-approved-700);
+  font-size: 0.74rem;
+  font-weight: 700;
   cursor: pointer;
-  opacity: 1;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .registro__pdf-button:not(:disabled):hover {
-  background: var(--color-approved-100);
+  border-color: #1b58dd;
+  background: #eef3fd;
 }
 
-.registro__pdf-button:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+.registro__pdf-button:disabled {
+  border-color: #d9e4f4;
+  background: #f5f7fb;
+  color: #8699ad;
+  cursor: not-allowed;
+}
+
+.registro__table td.registro__empty {
+  height: 112px;
+  padding: 24px;
+  color: #667995;
+  text-align: center;
 }
 
 .registro__empty-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-12) var(--space-6);
-  color: var(--text-secondary);
-  text-align: center;
+  gap: 16px;
   max-width: 480px;
   margin: 0 auto;
+  padding: 48px 24px;
+  color: #667995;
+  text-align: center;
 }
 
 .registro__empty-inner strong {
+  color: #10254a;
   font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 650;
 }
 
 .registro__empty-inner p {
+  color: #465c7d;
   font-size: var(--text-sm);
   line-height: 1.7;
-  color: var(--text-secondary);
 }
 
-/* ── Paginação ── */
 .registro__pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-1);
-  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 66px;
+  padding: 10px 16px;
+  border-top: 1px solid #e5ecf7;
+  background: linear-gradient(105deg, #f8fbff, #fff);
 }
 
 .registro__pagination-info {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #3f5879;
+  font-size: 0.82rem;
+}
+
+.registro__pagination-info svg {
+  flex: 0 0 auto;
+  color: #1b58dd;
 }
 
 .registro__pagination-controls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 8px;
 }
 
 .registro__page-btn {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e0e8f4;
+  border-radius: 10px;
+  background: #f4f7fc;
+  color: #526783;
+  font: inherit;
+  font-size: 0.76rem;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -423,29 +532,128 @@
 }
 
 .registro__page-btn:hover:not(:disabled) {
-  color: var(--color-cobalt-700);
-  border-color: var(--color-cobalt-100);
-  background: var(--color-cobalt-50);
+  border-color: #b8cefa;
+  background: #eaf1ff;
+  color: #1458df;
 }
 
 .registro__page-btn:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .registro__page-current {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-primary);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-steel-100);
-  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #174db0, #10377f);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 750;
+  box-shadow: 0 4px 10px rgba(16, 55, 127, 0.2);
 }
 
-/* ── Responsivo ── */
-@media (max-width: 640px) {
-  .registro__header-left {
-    flex-direction: column;
+@media (max-width: 1050px) {
+  .registro__header {
     align-items: flex-start;
+  }
+
+  .registro__header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .registro__btn-secondary {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .registro {
+    min-height: auto;
+    gap: 14px;
+  }
+
+  .registro__header {
+    flex-direction: column;
+    gap: 14px;
+    padding-left: 10px;
+  }
+
+  .registro__header-left {
+    width: 100%;
+    gap: 9px;
+  }
+
+  .registro__back {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+
+  .registro__heading-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .registro__title {
+    font-size: 1.25rem;
+  }
+
+  .registro__subtitle {
+    font-size: 0.74rem;
+  }
+
+  .registro__header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .registro__btn-secondary,
+  .registro__badge {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 0.7rem;
+  }
+
+  .registro__filters {
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .registro__filter-field,
+  .registro__filter-field--status,
+  .registro__filter-clear {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .registro__pagination {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .registro__pagination-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registro__back,
+  .registro__btn-secondary,
+  .registro__filter-clear,
+  .registro__pdf-button,
+  .registro__rejection-icon,
+  .registro__page-btn {
+    transition: none;
   }
 }

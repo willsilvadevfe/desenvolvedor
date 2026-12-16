@@ -2,33 +2,37 @@ import { useEffect, useRef, useState } from "react";
 import Swal from "./sweetAlert";
 import "./CortarHaste.css";
 import "./Forjar.css";
-import {
-  mostrarAlertaPdf,
-  registrarAprovacao,
-} from "./registrarAprovacao";
+import { mostrarAlertaPdf, registrarAprovacao } from "./registrarAprovacao";
 import ComponentePdf from "../pdf/ComponentePdf";
 
 const OPCOES_MEDICAO = [
   "Altura da letra",
   "Ângulo do colarinho",
-  "Ângulo do enchimento",
   "Ângulo do enchimento (2)",
+  "Ângulo do enchimento (3)",
   "Diâmetro da depressão",
   "Diâmetro da depressão (2)",
+  "Diâmetro da depressão (3)",
   "Diâmetro da letra",
   "Diâmetro interno (2)",
+  "Diâmetro interno (3)",
   "Empenamento da ponta",
   "Espessura da cabeça (2)",
+  "Espessura da cabeça (3)",
   "Espessura da margem",
-  "Excentricidade",
-  "GAGE (1)",
-  "GAGE (2)",
-  "GAGE (3)",
-  "Letra",
-  "Oscilação",
+  "Espessura do filete",
+  "Excentricidade da depressão",
+  "GAGE(1)",
+  "GAGE(2)",
+  "GAGE(3)",
+  "Letra gravada",
+  "Oscilação espessura da cabeça",
   "Plano",
   "Profundidade da depressão",
   "Profundidade da depressão (2)",
+  "Raio da depressão",
+  "Raio da depressão (2)",
+  "Raio da depressão (3)",
   "Raio canal/solda",
   "Raio do enchimento",
   "Raio do enchimento (2)",
@@ -129,7 +133,9 @@ function Forjar({ onVoltar }) {
     const camposInspecao =
       decisao === "Aprovado"
         ? {
-            ...Object.fromEntries(new FormData(formularioRef.current).entries()),
+            ...Object.fromEntries(
+              new FormData(formularioRef.current).entries(),
+            ),
             medicoesAdicionais: medicoes
               .filter((medicao) => medicao.opcao)
               .map(({ opcao, valor }) => ({ rotulo: opcao, valor })),
@@ -453,7 +459,7 @@ function Forjar({ onVoltar }) {
                       atualizarOpcao(medicao.id, event.target.value)
                     }
                   >
-                    <option value="">Selecione uma medição</option>
+                    <option value="">Selecione uma caracteristica</option>
                     {OPCOES_MEDICAO.map((opcao) => (
                       <option key={opcao} value={opcao}>
                         {opcao}
@@ -463,7 +469,7 @@ function Forjar({ onVoltar }) {
                 </label>
                 {medicao.opcao && (
                   <label className="cortar-haste__field">
-                    <span>Valor</span>
+                    <span>Valor encontrado</span>
                     <input
                       type="text"
                       name={`valorMedicaoAdicional${indice + 1}`}

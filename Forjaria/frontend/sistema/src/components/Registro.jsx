@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { Download, FileText, TriangleAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  Database,
+  Factory,
+  FileText,
+  Info,
+  TriangleAlert,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import Swal from "./sweetAlert";
 import "./Registro.css";
 
@@ -272,23 +283,11 @@ function Registro({ onVoltar }) {
             onClick={onVoltar}
             aria-label="Voltar para o início"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              width="18"
-              height="18"
-            >
-              <path
-                d="M19 12H5M5 12L11 18M5 12L11 6"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Voltar
+            <ArrowLeft size={17} aria-hidden="true" />
           </button>
+          <span className="registro__heading-icon" aria-hidden="true">
+            <FileText size={23} />
+          </span>
           <div>
             <h2 className="registro__title">Registros de Inspeções</h2>
             <p className="registro__subtitle">
@@ -356,11 +355,14 @@ function Registro({ onVoltar }) {
             disabled={backupEmAndamento}
             title="Salvar uma cópia completa do banco de dados"
           >
-            <Download size={16} aria-hidden="true" />
+            <Database size={16} aria-hidden="true" />
             {backupEmAndamento ? "Criando backup..." : "Backup do banco"}
           </button>
           <span className="registro__badge">
-            {carregando ? "Carregando..." : `${aprovacoes.length} registros`}
+            <CalendarDays size={16} aria-hidden="true" />
+            <span>
+              {carregando ? "Carregando..." : `${aprovacoes.length} registros`}
+            </span>
           </span>
         </div>
       </div>
@@ -414,136 +416,177 @@ function Registro({ onVoltar }) {
         </p>
       )}
 
-      <div className="registro__table-wrapper">
-        <table className="registro__table" aria-label="Registros de aprovação">
-          <thead>
-            <tr>
-              {COLUNAS.map((col) => (
-                <th key={col} scope="col" className="registro__th">
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {carregando && (
+      <section className="registro__results" aria-label="Lista de registros">
+        <div className="registro__table-wrapper">
+          <table
+            className="registro__table"
+            aria-label="Registros de aprovação"
+          >
+            <thead>
               <tr>
-                <td colSpan={COLUNAS.length} className="registro__empty">
-                  Carregando registros...
-                </td>
+                {COLUNAS.map((col) => (
+                  <th key={col} scope="col" className="registro__th">
+                    {col}
+                  </th>
+                ))}
               </tr>
-            )}
-            {!carregando &&
-              !erro &&
-              aprovacoesDaPagina.map((aprovacao) => (
-                <tr key={aprovacao.id}>
-                  <td>
-                    <span className="registro__id">#{aprovacao.id}</span>
-                  </td>
-                  <td>
-                    {new Date(aprovacao.createdAt).toLocaleString("pt-BR")}
-                  </td>
-                  <td>{aprovacao.auditor}</td>
-                  <td>{aprovacao.equipamento}</td>
-                  <td>{aprovacao.tipo}</td>
-                  <td>{aprovacao.valvula}</td>
-                  <td>
-                    <span
-                      className={`registro__status ${
-                        aprovacao.status === "Aprovado"
-                          ? "registro__status--approved"
-                          : "registro__status--rejected"
-                      }`}
-                    >
-                      {aprovacao.status}
-                    </span>
-                  </td>
-                  <td className="registro__document">
-                    {aprovacao.status === "Aprovado" ? (
-                      <button
-                        type="button"
-                        className="registro__pdf-button"
-                        onClick={() => handleAbrirPdf(aprovacao.id)}
-                        disabled={!aprovacao.pdfDisponivel}
-                        title={
-                          aprovacao.pdfDisponivel
-                            ? "Abrir PDF da aprovação"
-                            : "PDF indisponível no armazenamento compartilhado"
-                        }
-                        aria-label={`Abrir PDF da aprovação ${aprovacao.id}`}
-                      >
-                        <FileText size={17} aria-hidden="true" />
-                        <span>PDF</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="registro__rejection-icon"
-                        onClick={() =>
-                          Swal.fire({
-                            title: "Motivo da rejeição",
-                            text:
-                              aprovacao.observacao ||
-                              "Motivo não registrado para esta peça.",
-                            confirmButtonText: "Fechar",
-                            confirmButtonColor: "#b91c1c",
-                            background: "var(--bg-surface)",
-                            color: "var(--text-primary)",
-                          })
-                        }
-                        title="Ver motivo da rejeição"
-                        aria-label={`Ver motivo da rejeição da peça ${aprovacao.id}`}
-                      >
-                        <TriangleAlert size={21} strokeWidth={2.5} aria-hidden="true" />
-                      </button>
-                    )}
+            </thead>
+            <tbody>
+              {carregando && (
+                <tr>
+                  <td colSpan={COLUNAS.length} className="registro__empty">
+                    Carregando registros...
                   </td>
                 </tr>
-              ))}
-            {!carregando && !erro && aprovacoesFiltradas.length === 0 && (
-              <tr>
-                <td colSpan={COLUNAS.length} className="registro__empty">
-                  {aprovacoes.length === 0
-                    ? "Nenhum registro encontrado."
-                    : "Nenhuma aprovação corresponde aos filtros."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+              {!carregando &&
+                !erro &&
+                aprovacoesDaPagina.map((aprovacao) => {
+                  const aprovada = aprovacao.status === "Aprovado";
 
-      <div className="registro__pagination">
-        <span className="registro__pagination-info">
-          {aprovacoesFiltradas.length === 0
-            ? "0 registros"
-            : `Exibindo ${indiceInicial + 1}–${Math.min(
-                indiceInicial + APROVACOES_POR_PAGINA,
-                aprovacoesFiltradas.length,
-              )} de ${aprovacoesFiltradas.length} registros`}
-        </span>
-        <div className="registro__pagination-controls">
-          <button
-            type="button"
-            className="registro__page-btn"
-            onClick={() => setPaginaAtual((pagina) => pagina - 1)}
-            disabled={paginaAtual <= 1 || carregando}
-          >
-            ‹ Anterior
-          </button>
-          <span className="registro__page-current" aria-live="polite">
-            Página {paginaAtual} de {totalPaginas}
-          </span>
-          <button
-            type="button"
-            className="registro__page-btn"
-            onClick={() => setPaginaAtual((pagina) => pagina + 1)}
-            disabled={paginaAtual >= totalPaginas || carregando}
-          >
-            Próxima ›
-          </button>
+                  return (
+                    <tr key={aprovacao.id}>
+                      <td>
+                        <span className="registro__id">{aprovacao.id}</span>
+                      </td>
+                      <td>
+                        <span className="registro__cell-with-icon">
+                          <CalendarDays size={16} aria-hidden="true" />
+                          {new Date(aprovacao.createdAt).toLocaleString(
+                            "pt-BR",
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="registro__cell-with-icon">
+                          <UserRound size={16} aria-hidden="true" />
+                          {aprovacao.auditor}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="registro__cell-with-icon">
+                          <Factory size={16} aria-hidden="true" />
+                          {aprovacao.equipamento}
+                        </span>
+                      </td>
+                      <td>{aprovacao.tipo}</td>
+                      <td>{aprovacao.valvula}</td>
+                      <td>
+                        <span
+                          className={`registro__status ${
+                            aprovada
+                              ? "registro__status--approved"
+                              : "registro__status--rejected"
+                          }`}
+                        >
+                          {aprovada ? (
+                            <CheckCircle2 size={15} aria-hidden="true" />
+                          ) : (
+                            <XCircle size={15} aria-hidden="true" />
+                          )}
+                          {aprovacao.status}
+                        </span>
+                      </td>
+                      <td className="registro__document">
+                        {aprovada ? (
+                          <button
+                            type="button"
+                            className="registro__pdf-button"
+                            onClick={() => handleAbrirPdf(aprovacao.id)}
+                            disabled={!aprovacao.pdfDisponivel}
+                            title={
+                              aprovacao.pdfDisponivel
+                                ? "Abrir PDF da aprovação"
+                                : "PDF indisponível no armazenamento compartilhado"
+                            }
+                            aria-label={`Abrir PDF da aprovação ${aprovacao.id}`}
+                          >
+                            <FileText size={16} aria-hidden="true" />
+                            <span>PDF</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="registro__rejection-icon"
+                            onClick={() =>
+                              Swal.fire({
+                                title: "Motivo da rejeição",
+                                text:
+                                  aprovacao.observacao ||
+                                  "Motivo não registrado para esta peça.",
+                                confirmButtonText: "Fechar",
+                                confirmButtonColor: "#b91c1c",
+                                background: "var(--bg-surface)",
+                                color: "var(--text-primary)",
+                              })
+                            }
+                            title="Ver motivo da rejeição"
+                            aria-label={`Ver motivo da rejeição da peça ${aprovacao.id}`}
+                          >
+                            <TriangleAlert
+                              size={19}
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              {!carregando && !erro && aprovacoesFiltradas.length === 0 && (
+                <tr>
+                  <td colSpan={COLUNAS.length} className="registro__empty">
+                    {aprovacoes.length === 0
+                      ? "Nenhum registro encontrado."
+                      : "Nenhuma aprovação corresponde aos filtros."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+
+        <div className="registro__pagination">
+          <span className="registro__pagination-info">
+            <Info size={17} aria-hidden="true" />
+            <span>
+              {aprovacoesFiltradas.length === 0
+                ? "0 registros"
+                : `Exibindo ${indiceInicial + 1}–${Math.min(
+                    indiceInicial + APROVACOES_POR_PAGINA,
+                    aprovacoesFiltradas.length,
+                  )} de ${aprovacoesFiltradas.length} registros`}
+            </span>
+          </span>
+          <div className="registro__pagination-controls">
+            <button
+              type="button"
+              className="registro__page-btn"
+              onClick={() => setPaginaAtual((pagina) => pagina - 1)}
+              disabled={paginaAtual <= 1 || carregando}
+            >
+              ‹ Anterior
+            </button>
+            <span
+              className="registro__page-current"
+              aria-live="polite"
+              aria-current="page"
+              aria-label={`Página ${paginaAtual} de ${totalPaginas}`}
+            >
+              {paginaAtual}
+            </span>
+            <button
+              type="button"
+              className="registro__page-btn"
+              onClick={() => setPaginaAtual((pagina) => pagina + 1)}
+              disabled={paginaAtual >= totalPaginas || carregando}
+            >
+              Próximo ›
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Settings as SettingsIcon,
   LayoutDashboard,
   ClipboardList,
   ClipboardPlus,
+  CalendarDays,
+  Info,
   LogOut,
+  ShieldCheck,
 } from "lucide-react";
 import "./App.css";
 import githubMark from "./assets/img/github-mark.svg";
@@ -33,7 +36,7 @@ import {
 const PROCESSOS_INDUSTRIAIS = [
   {
     id: "cortar-tarugo-federal",
-    nome: "Cortar Tarugo - Federal",
+    nome: "Cortar Tarugo - Federal / FICEP",
     codigo: "FIP 001",
     categoria: "Operação Corte de Tarugo",
     rota: "/cortar-tarugo-federal",
@@ -49,7 +52,7 @@ const PROCESSOS_INDUSTRIAIS = [
   },
   {
     id: "prensa",
-    nome: "Prensa",
+    nome: "Forjar a Quente - Prensas",
     codigo: "FIP 004",
     categoria: "Operação Forjar a Quente",
     rota: "/prensa",
@@ -57,7 +60,7 @@ const PROCESSOS_INDUSTRIAIS = [
   },
   {
     id: "corte-comprimento-2rc",
-    nome: "Corte de comprimento 2RC",
+    nome: "Corte de Comprimento - 2RC",
     codigo: "FIP 104",
     categoria: "Operação Corte de Comprimento",
     rota: "/corte-comprimento-2rc",
@@ -65,7 +68,7 @@ const PROCESSOS_INDUSTRIAIS = [
   },
   {
     id: "solda-friccao-35f",
-    nome: "Solda por fricção 35F",
+    nome: "Solda por Fricção - 35F",
     codigo: "FIP 043",
     categoria: "Operação Soldar por Fricção",
     rota: "/solda-friccao-35f",
@@ -73,17 +76,17 @@ const PROCESSOS_INDUSTRIAIS = [
   },
   {
     id: "endireitamento-prutton",
-    nome: "Endireitamento Prutton",
+    nome: "Endireitar Válvulas - Prutton",
     codigo: "FIP 006",
-    categoria: "Operação Endireitar Válvula",
+    categoria: "Operação Endireitamento",
     rota: "/endireitamento-prutton",
     Icone: IconEndireitamentoPrutton,
   },
   {
     id: "endireitamento-rd6",
-    nome: "Endireitamento RD6",
+    nome: "Endireitar Válvulas - RD6",
     codigo: "FIP 007",
-    categoria: "Operação Endireitar Válvula",
+    categoria: "Operação Endireitamento",
     rota: "/endireitamento-rd6",
     Icone: IconEndireitamentoPrutton,
   },
@@ -105,6 +108,25 @@ function App() {
   const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
   const [mostrarDashboard, setMostrarDashboard] = useState(false);
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState(() => new Date());
+
+  useEffect(() => {
+    const intervalId = window.setInterval(
+      () => setUltimaAtualizacao(new Date()),
+      60_000,
+    );
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const ultimaAtualizacaoFormatada = ultimaAtualizacao
+    .toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+    .replace(",", " •");
   const mostrarPaginaInicial = !(
     mostrarCortarHaste ||
     mostrarCortarTarugo ||
@@ -121,6 +143,10 @@ function App() {
 
   const handleSair = async () => {
     try {
+      if (typeof window.electronAPI?.app?.sair !== "function") {
+        throw new Error("A ação de sair só está disponível no aplicativo.");
+      }
+
       await window.electronAPI.app.sair();
     } catch (error) {
       console.error("Não foi possível encerrar o aplicativo:", error);
@@ -129,9 +155,15 @@ function App() {
 
   const handleAbrirGithub = async () => {
     try {
+      if (typeof window.electronAPI?.app?.abrirGithub !== "function") {
+        throw new Error(
+          "A abertura de links externos só está disponível no aplicativo.",
+        );
+      }
+
       await window.electronAPI.app.abrirGithub();
     } catch (error) {
-      console.error("Não foi possível abrir o repositório no GitHub:", error);
+      console.error("Não foi possível abrir o perfil no GitHub:", error);
     }
   };
 
@@ -259,7 +291,7 @@ function App() {
           <button
             type="button"
             className="app-sidebar__github-btn"
-            aria-label="Abrir repositório no GitHub"
+            aria-label="Abrir perfil no GitHub"
             title="GitHub"
             onClick={handleAbrirGithub}
           >
@@ -273,7 +305,9 @@ function App() {
         </div>
       </aside>
 
-      <main className="app-main">
+      <main
+        className={`app-main${mostrarDashboard ? " app-main--dashboard" : ""}`}
+      >
         {mostrarUsuarios ? (
           <Usuarios onSair={() => navegarPara(null)} />
         ) : mostrarSettings ? (
@@ -316,9 +350,17 @@ function App() {
                   Selecione o equipamento abaixo para registrar inspeção.
                 </p>
               </div>
-              <span className="processes-section__count">
-                {PROCESSOS_INDUSTRIAIS.length} equipamentos disponíveis
-              </span>
+              <div className="processes-section__updated">
+                <CalendarDays size={17} aria-hidden="true" />
+                <span>
+                  <small>Última atualização</small>
+                  <strong>{ultimaAtualizacaoFormatada}</strong>
+                </span>
+                <span
+                  className="processes-section__status-dot"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             {processoSelecionado && (
@@ -360,14 +402,13 @@ function App() {
                     className={`process-button ${isSelected ? "process-button--selected" : ""}`}
                     onClick={() => handleAcessarProcesso(processo)}
                   >
-                    <div className="process-button__top">
-                      <span className="process-button__icon-box">
-                        <IconeProcesso className="process-button__icon" />
-                      </span>
-                      <span className="process-button__code">
-                        {processo.codigo}
-                      </span>
-                    </div>
+                    <span className="process-button__icon-box">
+                      <IconeProcesso className="process-button__icon" />
+                    </span>
+
+                    <span className="process-button__code">
+                      {processo.codigo}
+                    </span>
 
                     <div className="process-button__body">
                       <span className="process-button__category">
@@ -378,15 +419,33 @@ function App() {
                       </span>
                     </div>
 
-                    <div className="process-button__footer">
-                      <span className="process-button__action">
-                        Acessar formulário de aprovação
+                    <span className="process-button__access">
+                      <ShieldCheck
+                        className="process-button__access-icon"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span>Acesso liberado</span>
+                        <span>para inspeção</span>
                       </span>
+                    </span>
+
+                    <span className="process-button__arrow-box">
                       <IconArrowRight className="process-button__arrow" />
-                    </div>
+                    </span>
                   </button>
                 );
               })}
+            </div>
+            <div className="processes-hint">
+              <Info size={19} aria-hidden="true" />
+              <span>
+                <strong>Dica</strong>
+                <small>
+                  Verifique se o equipamento está disponível antes de iniciar a
+                  inspeção.
+                </small>
+              </span>
             </div>
           </section>
         )}

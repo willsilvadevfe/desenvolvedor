@@ -1,80 +1,81 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Settings, X } from "lucide-react";
 import Swal from "./sweetAlert";
 import "./Usuarios.css";
 
 const iconeSucessoUsuario =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 4.5rem; height: 4.5rem;"><path d="m15 33 11 11 24-25" fill="none" stroke="#15803d" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.5" /></svg>';
 
-const estilizarAlertaUsuario = (
-  popup,
-  { corPrimaria, corSecundaria, brilho },
-) => {
+// Cores dos alertas (SweetAlert2): azul padrão e vermelho para ações destrutivas.
+const ALERTA_AZUL = { cor: "#1b58dd" };
+const ALERTA_VERMELHO = { cor: "#c62828" };
+
+const estilizarAlertaUsuario = (popup, { cor }) => {
   Object.assign(popup.style, {
-    background: "linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%)",
-    border: "1px solid rgba(148, 163, 184, 0.35)",
-    borderRadius: "24px",
-    boxShadow: "0 24px 70px rgba(11, 17, 24, 0.24)",
+    background: "#ffffff",
+    border: "1px solid #d9e1ef",
+    borderRadius: "12px",
+    boxShadow: "0 20px 50px rgba(20, 33, 61, 0.22)",
     fontFamily: "var(--font-sans)",
-    padding: "2rem",
+    padding: "1.75rem 1.75rem 1.5rem",
   });
   popup.style.setProperty("--swal2-background", "#ffffff");
 
   const title = popup.querySelector(".swal2-title");
   if (title) {
     Object.assign(title.style, {
-      color: "#111923",
+      color: "#14213d",
       fontFamily: "var(--font-sans)",
-      fontSize: "1.65rem",
-      fontWeight: "800",
-      letterSpacing: "-0.04em",
+      fontSize: "1.35rem",
+      fontWeight: "700",
+      letterSpacing: "-0.015em",
     });
   }
 
   const message = popup.querySelector(".swal2-html-container");
   if (message) {
     Object.assign(message.style, {
-      color: "#425468",
+      color: "#52627d",
       fontFamily: "var(--font-sans)",
-      fontSize: "1rem",
-      lineHeight: "1.7",
+      fontSize: "0.95rem",
+      lineHeight: "1.6",
     });
   }
 
   const actions = popup.querySelector(".swal2-actions");
   if (actions) {
-    actions.style.gap = "0.75rem";
+    actions.style.gap = "0.625rem";
   }
 
   const confirmButton = popup.querySelector(".swal2-confirm");
   if (confirmButton) {
     Object.assign(confirmButton.style, {
-      background: `linear-gradient(135deg, ${corPrimaria} 0%, ${corSecundaria} 100%)`,
+      backgroundColor: cor,
       border: "0",
-      borderRadius: "999px",
-      boxShadow: `0 8px 20px ${brilho}`,
+      borderRadius: "6px",
       fontFamily: "var(--font-sans)",
-      fontSize: "0.95rem",
-      fontWeight: "750",
-      padding: "0.8rem 1.7rem",
+      fontSize: "0.9rem",
+      fontWeight: "600",
+      padding: "0.65rem 1.5rem",
     });
   }
 
   const cancelButton = popup.querySelector(".swal2-cancel");
   if (cancelButton) {
     Object.assign(cancelButton.style, {
-      background: "linear-gradient(135deg, #64748b 0%, #425468 100%)",
-      border: "0",
-      borderRadius: "999px",
+      backgroundColor: "#ffffff",
+      color: "#14213d",
+      border: "1px solid #b9c5db",
+      borderRadius: "6px",
       fontFamily: "var(--font-sans)",
-      fontSize: "0.95rem",
-      fontWeight: "700",
-      padding: "0.8rem 1.7rem",
+      fontSize: "0.9rem",
+      fontWeight: "600",
+      padding: "0.65rem 1.5rem",
     });
   }
 
   if (popup.parentElement) {
-    popup.parentElement.style.backdropFilter = "blur(6px)";
+    popup.parentElement.style.backdropFilter = "blur(4px)";
   }
 };
 
@@ -87,8 +88,7 @@ function Usuarios({ onSair }) {
   const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
   const [erroFormulario, setErroFormulario] = useState("");
   const [diretorioPdf, setDiretorioPdf] = useState("");
-  const [carregandoDiretorioPdf, setCarregandoDiretorioPdf] =
-    useState(true);
+  const [carregandoDiretorioPdf, setCarregandoDiretorioPdf] = useState(true);
   const [alterandoDiretorioPdf, setAlterandoDiretorioPdf] = useState(false);
   const [erroDiretorioPdf, setErroDiretorioPdf] = useState("");
   const [caminhoBanco, setCaminhoBanco] = useState("");
@@ -102,7 +102,9 @@ function Usuarios({ onSair }) {
     const carregarUsuarios = async () => {
       try {
         if (!window.electronAPI?.usuarios) {
-          throw new Error("A API de usuários está disponível apenas no Electron.");
+          throw new Error(
+            "A API de usuários está disponível apenas no Electron.",
+          );
         }
 
         const lista = await window.electronAPI.usuarios.listar();
@@ -128,11 +130,12 @@ function Usuarios({ onSair }) {
     const carregarConfiguracaoPdf = async () => {
       try {
         if (!window.electronAPI?.pdf) {
-          throw new Error("A configuração de PDFs está disponível apenas no Electron.");
+          throw new Error(
+            "A configuração de PDFs está disponível apenas no Electron.",
+          );
         }
 
-        const configuracao =
-          await window.electronAPI.pdf.obterConfiguracao();
+        const configuracao = await window.electronAPI.pdf.obterConfiguracao();
         if (typeof configuracao.directory !== "string") {
           throw new Error("O local de salvamento retornado é inválido.");
         }
@@ -158,8 +161,7 @@ function Usuarios({ onSair }) {
           throw new Error("A configuração do banco não está disponível.");
         }
 
-        const configuracao =
-          await window.electronAPI.banco.obterConfiguracao();
+        const configuracao = await window.electronAPI.banco.obterConfiguracao();
         if (typeof configuracao.path !== "string") {
           throw new Error("O caminho do banco compartilhado é inválido.");
         }
@@ -186,6 +188,35 @@ function Usuarios({ onSair }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mostrarFormulario) return undefined;
+
+    const aoPressionarTecla = (event) => {
+      if (event.key === "Escape") {
+        setMostrarFormulario(false);
+        setErroFormulario("");
+        setMostrarSenha(false);
+        setMostrarConfirmacao(false);
+      }
+    };
+
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", aoPressionarTecla);
+
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      document.removeEventListener("keydown", aoPressionarTecla);
+    };
+  }, [mostrarFormulario]);
+
+  const fecharModalCadastro = () => {
+    setMostrarFormulario(false);
+    setErroFormulario("");
+    setMostrarSenha(false);
+    setMostrarConfirmacao(false);
+  };
+
   const handleSelecionarDiretorioPdf = async () => {
     if (!window.electronAPI?.pdf) {
       setErroDiretorioPdf(
@@ -211,7 +242,9 @@ function Usuarios({ onSair }) {
   const handleAbrirDiretorioPdf = async () => {
     try {
       if (!window.electronAPI?.pdf) {
-        throw new Error("A abertura da pasta está disponível apenas no Electron.");
+        throw new Error(
+          "A abertura da pasta está disponível apenas no Electron.",
+        );
       }
 
       await window.electronAPI.pdf.abrirDiretorio();
@@ -225,6 +258,7 @@ function Usuarios({ onSair }) {
         color: "var(--text-primary)",
         confirmButtonColor: "var(--accent-primary)",
         backdrop: "rgba(11, 17, 24, 0.6)",
+        didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
       });
     }
   };
@@ -240,8 +274,7 @@ function Usuarios({ onSair }) {
     setAlterandoBanco(true);
     setErroBanco("");
     try {
-      const resultado =
-        await window.electronAPI.banco.alterarLocalizacao();
+      const resultado = await window.electronAPI.banco.alterarLocalizacao();
       if (resultado?.canceled) return;
       if (resultado?.unchanged) {
         setCaminhoBanco(resultado.path);
@@ -257,6 +290,7 @@ function Usuarios({ onSair }) {
           color: "var(--text-primary)",
           confirmButtonColor: "var(--accent-primary)",
           backdrop: "rgba(11, 17, 24, 0.6)",
+          didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
         });
       }
     } catch (error) {
@@ -270,6 +304,7 @@ function Usuarios({ onSair }) {
         color: "var(--text-primary)",
         confirmButtonColor: "var(--accent-primary)",
         backdrop: "rgba(11, 17, 24, 0.6)",
+        didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
       });
     } finally {
       setAlterandoBanco(false);
@@ -315,7 +350,9 @@ function Usuarios({ onSair }) {
     }
 
     if (!window.electronAPI?.usuarios) {
-      setErroFormulario("A API de usuários está disponível apenas no Electron.");
+      setErroFormulario(
+        "A API de usuários está disponível apenas no Electron.",
+      );
       return;
     }
 
@@ -350,19 +387,14 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       confirmButtonColor: "var(--accent-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
-      didOpen: (popup) =>
-        estilizarAlertaUsuario(popup, {
-          corPrimaria: "#22c55e",
-          corSecundaria: "#15803d",
-          brilho: "rgba(21, 128, 61, 0.22)",
-        }),
+      didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
     });
   };
 
   const handleExcluir = async (usuario) => {
     const resultado = await Swal.fire({
       icon: "warning",
-      iconColor: "var(--color-forge-600)",
+      iconColor: "#d97706",
       title: "Excluir usuário?",
       text: `O usuário ${usuario.nome} será removido desta lista.`,
       showCancelButton: true,
@@ -374,12 +406,7 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
       reverseButtons: true,
-      didOpen: (popup) =>
-        estilizarAlertaUsuario(popup, {
-          corPrimaria: "#ef4444",
-          corSecundaria: "#b91c1c",
-          brilho: "rgba(185, 28, 28, 0.22)",
-        }),
+      didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_VERMELHO),
     });
 
     if (!resultado.isConfirmed) {
@@ -408,12 +435,7 @@ function Usuarios({ onSair }) {
         color: "var(--text-primary)",
         confirmButtonColor: "var(--accent-primary)",
         backdrop: "rgba(11, 17, 24, 0.6)",
-        didOpen: (popup) =>
-          estilizarAlertaUsuario(popup, {
-            corPrimaria: "#f97316",
-            corSecundaria: "#c2410c",
-            brilho: "rgba(194, 65, 12, 0.22)",
-          }),
+        didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
       });
       return;
     }
@@ -428,33 +450,35 @@ function Usuarios({ onSair }) {
       color: "var(--text-primary)",
       confirmButtonColor: "var(--accent-primary)",
       backdrop: "rgba(11, 17, 24, 0.6)",
-      didOpen: (popup) =>
-        estilizarAlertaUsuario(popup, {
-          corPrimaria: "#22c55e",
-          corSecundaria: "#15803d",
-          brilho: "rgba(21, 128, 61, 0.22)",
-        }),
+      didOpen: (popup) => estilizarAlertaUsuario(popup, ALERTA_AZUL),
     });
   };
 
   return (
     <section className="users" aria-labelledby="users-title">
       <div className="users__heading">
-        <div>
-          <span className="users__eyebrow">Administração</span>
-          <h2 id="users-title">Usuários</h2>
-          <p>Cadastre e remova usuários do sistema.</p>
+        <div className="users__heading-title">
+          <span className="users__heading-icon" aria-hidden="true">
+            <Settings />
+          </span>
+          <div>
+            <h2 id="users-title">Configurações do Sistema</h2>
+            <p>
+              Cadastre e remova usuários, altere localização de PDFs e local de
+              banco de dados.
+            </p>
+          </div>
         </div>
         <button
           type="button"
-          className="users__add"
+          className="users__btn users__btn--primary"
           onClick={() => {
-            setMostrarFormulario((mostrar) => !mostrar);
+            setMostrarFormulario(true);
             setErroFormulario("");
           }}
-          aria-expanded={mostrarFormulario}
+          aria-haspopup="dialog"
         >
-          {mostrarFormulario ? "Cancelar cadastro" : "Cadastrar usuário"}
+          Cadastrar usuário
         </button>
       </div>
 
@@ -465,36 +489,40 @@ function Usuarios({ onSair }) {
       )}
 
       <section
-        className="users__pdf-settings"
+        className="users__settings"
         aria-labelledby="users-database-settings-title"
       >
-        <div className="users__pdf-settings-copy">
+        <div className="users__settings-copy">
           <h3 id="users-database-settings-title">Banco de dados</h3>
-          <p>Este arquivo é compartilhado pelas contas que usam o aplicativo.</p>
+          <p>
+            Este arquivo é compartilhado pelas contas que usam o aplicativo.
+          </p>
         </div>
-        <p className="users__pdf-location" role="status">
+        <div className="users__settings-actions">
+          <button
+            type="button"
+            className="users__btn users__btn--primary"
+            onClick={handleAlterarLocalizacaoBanco}
+            disabled={carregandoBanco || alterandoBanco}
+          >
+            {alterandoBanco
+              ? "Alterando localização..."
+              : "Alterar localização"}
+          </button>
+          <button
+            type="button"
+            className="users__btn users__btn--primary"
+            onClick={handleAbrirPastaBanco}
+            disabled={carregandoBanco}
+          >
+            Abrir pasta do banco
+          </button>
+        </div>
+        <p className="users__path" role="status">
           {carregandoBanco
             ? "Carregando local do banco..."
             : `Banco: ${caminhoBanco}`}
         </p>
-        <button
-          type="button"
-          className="users__add"
-          onClick={handleAlterarLocalizacaoBanco}
-          disabled={carregandoBanco || alterandoBanco}
-        >
-          {alterandoBanco
-            ? "Alterando localização..."
-            : "Alterar localização"}
-        </button>
-        <button
-          type="button"
-          className="users__add"
-          onClick={handleAbrirPastaBanco}
-          disabled={carregandoBanco}
-        >
-          Abrir pasta do banco
-        </button>
         {erroBanco ? (
           <p className="users__backend-error" role="alert">
             {erroBanco}
@@ -503,26 +531,28 @@ function Usuarios({ onSair }) {
       </section>
 
       <section
-        className="users__pdf-settings"
+        className="users__settings"
         aria-labelledby="users-pdf-settings-title"
       >
-        <div className="users__pdf-settings-copy">
+        <div className="users__settings-copy">
           <h3 id="users-pdf-settings-title">Local de salvamento dos PDFs</h3>
           <p>
-            Esta pasta é compartilhada. Prefira informar uma pasta UNC da rede;
-            as subpastas do ano e do mês são criadas automaticamente.
+            Esta pasta é compartilhada. Evite fazer alteração de local de
+            salvamento, as subpastas são criadas automaticamente.
           </p>
         </div>
-        <button
-          type="button"
-          className="users__add"
-          onClick={handleSelecionarDiretorioPdf}
-          disabled={carregandoDiretorioPdf || alterandoDiretorioPdf}
-        >
-          {alterandoDiretorioPdf
-            ? "Selecionando pasta..."
-            : "Alterar local de salvamento"}
-        </button>
+        <div className="users__settings-actions">
+          <button
+            type="button"
+            className="users__btn users__btn--primary"
+            onClick={handleSelecionarDiretorioPdf}
+            disabled={carregandoDiretorioPdf || alterandoDiretorioPdf}
+          >
+            {alterandoDiretorioPdf
+              ? "Selecionando pasta..."
+              : "Alterar local de salvamento"}
+          </button>
+        </div>
         {erroDiretorioPdf ? (
           <p className="users__backend-error" role="alert">
             {erroDiretorioPdf}
@@ -530,117 +560,29 @@ function Usuarios({ onSair }) {
         ) : (
           <button
             type="button"
-            className="users__pdf-location"
+            className="users__path users__path--action"
             onClick={handleAbrirDiretorioPdf}
             disabled={carregandoDiretorioPdf || !diretorioPdf}
             title="Abrir a pasta de salvamento"
           >
-            <span>
+            <span className="users__path-main">
               {carregandoDiretorioPdf
                 ? "Carregando local..."
                 : `Salvando em: ${diretorioPdf}`}
             </span>
-            <span className="users__pdf-location-hint">
+            <span className="users__path-hint">
               PDFs organizados em subpastas por ano e mês.
             </span>
           </button>
         )}
       </section>
 
-      {mostrarFormulario && (
-        <form className="users__form" onSubmit={handleCadastrar}>
-          <label className="users__field">
-            <span>ID</span>
-            <input type="number" name="id" min="0" step="1" required />
-          </label>
-
-          <label className="users__field">
-            <span>Nome</span>
-            <input
-              type="text"
-              name="nome"
-              autoComplete="name"
-              maxLength="50"
-              required
-            />
-          </label>
-
-          <label className="users__field">
-            <span>Senha</span>
-            <span className="users__password-control">
-              <input
-                type={mostrarSenha ? "text" : "password"}
-                name="senha"
-                autoComplete="new-password"
-                required
-              />
-              <button
-                type="button"
-                className="users__password-toggle"
-                onClick={() => setMostrarSenha((mostrar) => !mostrar)}
-                aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-              >
-                {mostrarSenha ? (
-                  <EyeOff aria-hidden="true" />
-                ) : (
-                  <Eye aria-hidden="true" />
-                )}
-              </button>
-            </span>
-          </label>
-
-          <label className="users__field">
-            <span>Digite a senha novamente</span>
-            <span className="users__password-control">
-              <input
-                type={mostrarConfirmacao ? "text" : "password"}
-                name="confirmarSenha"
-                autoComplete="new-password"
-                required
-              />
-              <button
-                type="button"
-                className="users__password-toggle"
-                onClick={() =>
-                  setMostrarConfirmacao((mostrar) => !mostrar)
-                }
-                aria-label={
-                  mostrarConfirmacao
-                    ? "Ocultar confirmação de senha"
-                    : "Mostrar confirmação de senha"
-                }
-              >
-                {mostrarConfirmacao ? (
-                  <EyeOff aria-hidden="true" />
-                ) : (
-                  <Eye aria-hidden="true" />
-                )}
-              </button>
-            </span>
-          </label>
-
-          {erroFormulario && (
-            <p className="users__form-error" role="alert">
-              {erroFormulario}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="users__submit"
-            disabled={carregando}
-          >
-            Salvar usuário
-          </button>
-        </form>
-      )}
-
       <div className="users__table-wrapper">
         <table className="users__table">
-          <caption>Usuários cadastrados</caption>
+          <caption>Auditores cadastrados</caption>
           <thead>
             <tr>
-              <th scope="col">ID</th>
+              <th scope="col">E/C Number</th>
               <th scope="col">Nome</th>
               <th scope="col">Ações</th>
             </tr>
@@ -656,12 +598,14 @@ function Usuarios({ onSair }) {
             {!carregando &&
               usuarios.map((usuario) => (
                 <tr key={usuario.id}>
-                  <td>{usuario.id}</td>
+                  <td>
+                    <span className="users__id">{usuario.id}</span>
+                  </td>
                   <td>{usuario.nome}</td>
                   <td>
                     <button
                       type="button"
-                      className="users__delete"
+                      className="users__btn users__btn--danger users__btn--sm"
                       onClick={() => handleExcluir(usuario)}
                       aria-label={`Excluir usuário ${usuario.nome}`}
                     >
@@ -682,10 +626,146 @@ function Usuarios({ onSair }) {
       </div>
 
       <div className="users__footer">
-        <button type="button" className="users__logout" onClick={onSair}>
+        <button
+          type="button"
+          className="users__btn users__btn--primary"
+          onClick={onSair}
+        >
           Sair
         </button>
       </div>
+
+      {mostrarFormulario && (
+        <div
+          className="users__overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              fecharModalCadastro();
+            }
+          }}
+        >
+          <div
+            className="users__modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="users-modal-title"
+          >
+            <div className="users__modal-header">
+              <h3 id="users-modal-title">Cadastrar usuário</h3>
+              <button
+                type="button"
+                className="users__modal-close"
+                onClick={fecharModalCadastro}
+                aria-label="Fechar cadastro"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+
+            <form className="users__form" onSubmit={handleCadastrar}>
+              <label className="users__field">
+                <span>ID</span>
+                <input
+                  type="number"
+                  name="id"
+                  min="0"
+                  step="1"
+                  required
+                  autoFocus
+                />
+              </label>
+
+              <label className="users__field">
+                <span>Nome</span>
+                <input
+                  type="text"
+                  name="nome"
+                  autoComplete="name"
+                  maxLength="50"
+                  required
+                />
+              </label>
+
+              <label className="users__field">
+                <span>Senha</span>
+                <span className="users__password-control">
+                  <input
+                    type={mostrarSenha ? "text" : "password"}
+                    name="senha"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="users__password-toggle"
+                    onClick={() => setMostrarSenha((mostrar) => !mostrar)}
+                    aria-label={
+                      mostrarSenha ? "Ocultar senha" : "Mostrar senha"
+                    }
+                  >
+                    {mostrarSenha ? (
+                      <EyeOff aria-hidden="true" />
+                    ) : (
+                      <Eye aria-hidden="true" />
+                    )}
+                  </button>
+                </span>
+              </label>
+
+              <label className="users__field">
+                <span>Digite a senha novamente</span>
+                <span className="users__password-control">
+                  <input
+                    type={mostrarConfirmacao ? "text" : "password"}
+                    name="confirmarSenha"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="users__password-toggle"
+                    onClick={() => setMostrarConfirmacao((mostrar) => !mostrar)}
+                    aria-label={
+                      mostrarConfirmacao
+                        ? "Ocultar confirmação de senha"
+                        : "Mostrar confirmação de senha"
+                    }
+                  >
+                    {mostrarConfirmacao ? (
+                      <EyeOff aria-hidden="true" />
+                    ) : (
+                      <Eye aria-hidden="true" />
+                    )}
+                  </button>
+                </span>
+              </label>
+
+              {erroFormulario && (
+                <p className="users__form-error" role="alert">
+                  {erroFormulario}
+                </p>
+              )}
+
+              <div className="users__form-actions">
+                <button
+                  type="button"
+                  className="users__btn users__btn--neutral"
+                  onClick={fecharModalCadastro}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="users__btn users__btn--primary"
+                  disabled={carregando}
+                >
+                  Salvar usuário
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
