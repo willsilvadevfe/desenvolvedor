@@ -134,7 +134,7 @@ export async function registrarAprovacao(
     : equipamentoPadrao;
 
   const corDecisao = status === "Aprovado" ? "#15803d" : "#b91c1c";
-  const corDecisaoClara = status === "Aprovado" ? "#4ade80" : "#f87171";
+  const corDecisaoClara = status === "Aprovado" ? "#4ade80" : "#dc2626";
   const fundoDecisao = status === "Aprovado" ? "#f0fdf4" : "#fef2f2";
   const nomeDecisao = status === "Aprovado" ? "aprovação" : "rejeição";
   let fecharModalCredenciais;
@@ -308,19 +308,19 @@ export async function registrarAprovacao(
 
   if (mostrarSucesso) {
     const sucessoRegistrado = status === "Aprovado";
-    const corAlerta = sucessoRegistrado ? "#4ade80" : "#fb7185";
+    const corAlerta = sucessoRegistrado ? "#4ade80" : "#b91c1c";
     const bordaAlerta = sucessoRegistrado
       ? "rgba(74, 222, 128, 0.35)"
-      : "rgba(251, 113, 133, 0.4)";
+      : "rgba(185, 28, 28, 0.2)";
     const brilhoAlerta = sucessoRegistrado
       ? "rgba(34, 197, 94, 0.18)"
-      : "rgba(225, 29, 72, 0.18)";
+      : "rgba(185, 28, 28, 0.12)";
 
     await Swal.fire({
-      icon: status === "Aprovado" ? "success" : "warning",
+      icon: sucessoRegistrado ? "success" : "error",
       iconHtml: sucessoRegistrado
         ? '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><path d="m14 33 12 12 25-27" fill="none" stroke="#4ade80" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" /></svg>'
-        : '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 4.5rem; height: 4.5rem;"><circle cx="32" cy="32" r="23" fill="none" stroke="#fb7185" stroke-width="5" /><path d="m23 23 18 18m0-18L23 41" fill="none" stroke="#fb7185" stroke-linecap="round" stroke-width="5" /></svg>',
+        : `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" style="width: 3.5rem; height: 3.5rem;"><circle cx="32" cy="32" r="23" fill="none" stroke="${corAlerta}" stroke-width="5" /><path d="m23 23 18 18m0-18L23 41" fill="none" stroke="${corAlerta}" stroke-linecap="round" stroke-width="5" /></svg>`,
       iconColor: corAlerta,
       title: status === "Aprovado" ? "Peça aprovada" : "Peça rejeitada",
       text:
@@ -336,33 +336,38 @@ export async function registrarAprovacao(
       timerProgressBar: !sucessoRegistrado,
       didOpen: (popup) => {
         Object.assign(popup.style, {
-          background: "linear-gradient(145deg, #1d2935 0%, #101820 100%)",
-          border: sucessoRegistrado ? `1px solid ${bordaAlerta}` : "0",
-          borderRadius: "24px",
+          background: sucessoRegistrado
+            ? "linear-gradient(145deg, #1d2935 0%, #101820 100%)"
+            : "linear-gradient(145deg, #ffffff 0%, #fff7f7 100%)",
+          border: `1px solid ${bordaAlerta}`,
+          borderRadius: sucessoRegistrado ? "24px" : "10px",
           boxShadow: sucessoRegistrado
             ? `0 24px 80px rgba(0, 0, 0, 0.5), 0 0 36px ${brilhoAlerta}`
-            : "none",
+            : `0 16px 42px rgba(11, 17, 24, 0.16), 0 0 24px ${brilhoAlerta}`,
           padding: "2rem",
         });
-        popup.style.setProperty("--swal2-background", "#1d2935");
+        popup.style.setProperty(
+          "--swal2-background",
+          sucessoRegistrado ? "#1d2935" : "#ffffff",
+        );
         Object.assign(popup.querySelector(".swal2-title").style, {
-          color: "#f8fafc",
+          color: sucessoRegistrado ? "#f8fafc" : "#111923",
           fontSize: "1.65rem",
-          fontWeight: sucessoRegistrado ? "800" : "600",
+          fontWeight: "750",
           letterSpacing: "-0.03em",
         });
         Object.assign(popup.querySelector(".swal2-html-container").style, {
-          color: "#cbd5e1",
+          color: sucessoRegistrado ? "#cbd5e1" : "#425468",
           fontSize: "1rem",
           lineHeight: "1.7",
         });
         Object.assign(popup.querySelector(".swal2-confirm").style, {
           background: `linear-gradient(135deg, ${corDecisaoClara} 0%, ${corDecisao} 100%)`,
           border: "0",
-          borderRadius: "999px",
+          borderRadius: sucessoRegistrado ? "999px" : "6px",
           boxShadow: sucessoRegistrado
             ? `0 8px 22px ${brilhoAlerta}`
-            : "none",
+            : `0 4px 12px ${brilhoAlerta}`,
           fontWeight: "750",
           padding: "0.8rem 1.7rem",
         });
@@ -370,7 +375,7 @@ export async function registrarAprovacao(
           Object.assign(
             popup.querySelector(".swal2-timer-progress-bar").style,
             {
-              background: "linear-gradient(90deg, #fb7185, #be123c)",
+              background: "linear-gradient(90deg, #dc2626, #b91c1c)",
               height: "4px",
             },
           );
